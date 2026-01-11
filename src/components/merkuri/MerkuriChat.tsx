@@ -1,6 +1,6 @@
 import { useRef, useEffect, useCallback, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { RotateCcw, Moon, Sun } from "lucide-react";
+import { RotateCcw, Moon, Sun, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMerkuriChat } from "@/hooks/useMerkuriChat";
 import { useVoiceChat } from "@/hooks/useVoiceChat";
@@ -9,7 +9,8 @@ import { ChatMessage } from "./ChatMessage";
 import { ChatInput } from "./ChatInput";
 import { WelcomeScreen } from "./WelcomeScreen";
 import { MerkuriLogo } from "./MerkuriLogo";
-import { Sticker, STICKERS } from "./StickerPicker";
+import { Sticker } from "./StickerPicker";
+import { SettingsDialog, useVoiceSettings } from "./SettingsDialog";
 
 const STICKER_RESPONSES: Record<string, string[]> = {
   fire: [
@@ -65,9 +66,11 @@ export function MerkuriChat() {
     return false;
   });
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
+  const { voiceGender, setVoiceGender } = useVoiceSettings();
 
   const {
     messages,
@@ -101,6 +104,7 @@ export function MerkuriChat() {
         setSpeakingMessageId(null);
       }
     },
+    voiceGender,
   });
 
   // Scroll to bottom on new messages
@@ -187,6 +191,14 @@ export function MerkuriChat() {
           <Button
             variant="ghost"
             size="icon"
+            onClick={() => setIsSettingsOpen(true)}
+            className="rounded-lg"
+          >
+            <Settings className="w-5 h-5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={toggleTheme}
             className="rounded-lg"
           >
@@ -194,6 +206,14 @@ export function MerkuriChat() {
           </Button>
         </div>
       </header>
+
+      {/* Settings Dialog */}
+      <SettingsDialog
+        open={isSettingsOpen}
+        onOpenChange={setIsSettingsOpen}
+        voiceGender={voiceGender}
+        onVoiceGenderChange={setVoiceGender}
+      />
 
       {/* Messages Area */}
       <main className="flex-1 overflow-y-auto">
