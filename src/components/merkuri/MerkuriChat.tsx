@@ -61,6 +61,8 @@ function getRandomResponse(stickerId: string): string {
   return responses[Math.floor(Math.random() * responses.length)];
 }
 
+type CreatorFlowState = "idle" | "awaiting_login" | "awaiting_password";
+
 export function MerkuriChat() {
   const [isDark, setIsDark] = useState(() => {
     if (typeof window !== "undefined") {
@@ -70,11 +72,13 @@ export function MerkuriChat() {
   });
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [creatorFlow, setCreatorFlow] = useState<CreatorFlowState>("idle");
+  const creatorLoginRef = useRef<string>("");
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const { voiceGender, setVoiceGender } = useVoiceSettings();
-  const { tier, starsUsed, maxStars, canSendMessage, selectTier, useMessage } = useSubscription();
+  const { tier, starsUsed, maxStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive } = useSubscription();
 
   const {
     messages,
@@ -86,8 +90,85 @@ export function MerkuriChat() {
     addMessage,
   } = useMerkuriChat();
 
-  // Wrapper to track message usage
+  // Wrapper to track message usage with creator mode support
   const sendMessage = useCallback((content: string) => {
+    const trimmed = content.trim();
+
+    // Handle creator flow
+    if (trimmed === "/creator") {
+      addMessage({
+        id: crypto.randomUUID(),
+        role: "user",
+        content: trimmed,
+        timestamp: new Date(),
+      });
+      setTimeout(() => {
+        addMessage({
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: "🔐 Введите логин:",
+          timestamp: new Date(),
+        });
+        setCreatorFlow("awaiting_login");
+      }, 300);
+      return;
+    }
+
+    if (creatorFlow === "awaiting_login") {
+      creatorLoginRef.current = trimmed;
+      addMessage({
+        id: crypto.randomUUID(),
+        role: "user",
+        content: trimmed,
+        timestamp: new Date(),
+      });
+      setTimeout(() => {
+        addMessage({
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: "🔑 Введите пароль:",
+          timestamp: new Date(),
+        });
+        setCreatorFlow("awaiting_password");
+      }, 300);
+      return;
+    }
+
+    if (creatorFlow === "awaiting_password") {
+      addMessage({
+        id: crypto.randomUUID(),
+        role: "user",
+        content: "••••••",
+        timestamp: new Date(),
+      });
+      
+      const login = creatorLoginRef.current;
+      const password = trimmed;
+      
+      setTimeout(() => {
+        if (login === "Artem_aZ" && password === "160581") {
+          activateCreatorMode();
+          addMessage({
+            id: crypto.randomUUID(),
+            role: "assistant",
+            content: "✨ Добро пожаловать, создатель! Режим безлимитных звёзд активирован до конца дня.",
+            timestamp: new Date(),
+          });
+        } else {
+          addMessage({
+            id: crypto.randomUUID(),
+            role: "assistant",
+            content: "❌ Неверный логин или пароль.",
+            timestamp: new Date(),
+          });
+        }
+        setCreatorFlow("idle");
+        creatorLoginRef.current = "";
+      }, 300);
+      return;
+    }
+
+    // Normal message flow
     if (!canSendMessage) {
       toast({
         title: "Лимит исчерпан",
@@ -96,9 +177,11 @@ export function MerkuriChat() {
       });
       return;
     }
-    useMessage();
+    if (!isCreatorModeActive) {
+      useMessage();
+    }
     sendChatMessage(content);
-  }, [canSendMessage, useMessage, sendChatMessage, toast]);
+  }, [canSendMessage, useMessage, sendChatMessage, toast, creatorFlow, addMessage, activateCreatorMode, isCreatorModeActive]);
 
   const handleVoiceTranscript = useCallback((text: string) => {
     if (text.trim()) {
@@ -200,7 +283,7 @@ export function MerkuriChat() {
         </div>
 
         {/* Stars Counter */}
-        <StarsCounter used={starsUsed} max={maxStars} className="hidden sm:flex" />
+        <StarsCounter used={starsUsed} max={maxStars} isInfinite={isCreatorModeActive} className="hidden sm:flex" />
 
         <div className="flex items-center gap-2">
           {messages.length > 0 && (
@@ -288,7 +371,7 @@ export function MerkuriChat() {
         <div className="max-w-3xl mx-auto">
           {/* Mobile stars counter */}
           <div className="flex justify-center mb-2 sm:hidden">
-            <StarsCounter used={starsUsed} max={maxStars} />
+            <StarsCounter used={starsUsed} max={maxStars} isInfinite={isCreatorModeActive} />
           </div>
           
           <ChatInput

@@ -6,6 +6,7 @@ interface SubscriptionState {
   tier: SubscriptionTier | null;
   starsUsed: number;
   lastResetDate: string;
+  creatorModeDate?: string;
 }
 
 const TIER_LIMITS = {
@@ -28,9 +29,10 @@ function loadState(): SubscriptionState {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       const state = JSON.parse(stored) as SubscriptionState;
+      const today = getTodayString();
       // Reset stars if it's a new day
-      if (state.lastResetDate !== getTodayString()) {
-        return { ...state, starsUsed: 0, lastResetDate: getTodayString() };
+      if (state.lastResetDate !== today) {
+        return { ...state, starsUsed: 0, lastResetDate: today, creatorModeDate: undefined };
       }
       return state;
     }
@@ -66,9 +68,14 @@ export function useSubscription() {
     }));
   }, []);
 
+  const activateCreatorMode = useCallback(() => {
+    setState((prev) => ({ ...prev, creatorModeDate: getTodayString() }));
+  }, []);
+
+  const isCreatorModeActive = state.creatorModeDate === getTodayString();
   const maxStars = state.tier ? TIER_LIMITS[state.tier] : 0;
-  const starsRemaining = Math.max(0, maxStars - state.starsUsed);
-  const canSendMessage = state.tier !== null && starsRemaining > 0;
+  const starsRemaining = isCreatorModeActive ? Infinity : Math.max(0, maxStars - state.starsUsed);
+  const canSendMessage = state.tier !== null && (isCreatorModeActive || starsRemaining > 0);
 
   return {
     tier: state.tier,
@@ -78,5 +85,7 @@ export function useSubscription() {
     canSendMessage,
     selectTier,
     useMessage,
+    activateCreatorMode,
+    isCreatorModeActive,
   };
 }
