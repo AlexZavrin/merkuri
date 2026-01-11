@@ -160,6 +160,10 @@ export function useMerkuriChat() {
     setError(null);
   }, []);
 
+  const addMessage = useCallback((message: Message) => {
+    setMessages((prev) => [...prev, message]);
+  }, []);
+
   return {
     messages,
     isLoading,
@@ -167,5 +171,6 @@ export function useMerkuriChat() {
     sendMessage,
     cancelRequest,
     clearMessages,
+    addMessage,
   };
 }
