@@ -4,6 +4,7 @@ import { RotateCcw, Moon, Sun, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMerkuriChat } from "@/hooks/useMerkuriChat";
 import { useVoiceChat } from "@/hooks/useVoiceChat";
+import { useSubscription } from "@/hooks/useSubscription";
 import { useToast } from "@/hooks/use-toast";
 import { ChatMessage } from "./ChatMessage";
 import { ChatInput } from "./ChatInput";
@@ -11,6 +12,8 @@ import { WelcomeScreen } from "./WelcomeScreen";
 import { MerkuriLogo } from "./MerkuriLogo";
 import { Sticker } from "./StickerPicker";
 import { SettingsDialog, useVoiceSettings } from "./SettingsDialog";
+import { SubscriptionScreen } from "./SubscriptionScreen";
+import { StarsCounter } from "./StarsCounter";
 
 const STICKER_RESPONSES: Record<string, string[]> = {
   fire: [
@@ -71,16 +74,31 @@ export function MerkuriChat() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const { voiceGender, setVoiceGender } = useVoiceSettings();
+  const { tier, starsUsed, maxStars, canSendMessage, selectTier, useMessage } = useSubscription();
 
   const {
     messages,
     isLoading,
     error,
-    sendMessage,
+    sendMessage: sendChatMessage,
     cancelRequest,
     clearMessages,
     addMessage,
   } = useMerkuriChat();
+
+  // Wrapper to track message usage
+  const sendMessage = useCallback((content: string) => {
+    if (!canSendMessage) {
+      toast({
+        title: "Лимит исчерпан",
+        description: "Вы достигли лимита сообщений на сегодня. Попробуйте завтра или перейдите на PRO.",
+        variant: "destructive",
+      });
+      return;
+    }
+    useMessage();
+    sendChatMessage(content);
+  }, [canSendMessage, useMessage, sendChatMessage, toast]);
 
   const handleVoiceTranscript = useCallback((text: string) => {
     if (text.trim()) {
@@ -164,6 +182,11 @@ export function MerkuriChat() {
     }, 500);
   }, [addMessage]);
 
+  // Show subscription screen if no tier selected
+  if (!tier) {
+    return <SubscriptionScreen onSelect={selectTier} currentTier={tier ?? undefined} />;
+  }
+
   return (
     <div className="flex flex-col h-screen bg-background">
       {/* Header */}
@@ -175,6 +198,9 @@ export function MerkuriChat() {
             <p className="text-xs text-muted-foreground">AI Research Assistant</p>
           </div>
         </div>
+
+        {/* Stars Counter */}
+        <StarsCounter used={starsUsed} max={maxStars} className="hidden sm:flex" />
 
         <div className="flex items-center gap-2">
           {messages.length > 0 && (
@@ -258,6 +284,11 @@ export function MerkuriChat() {
       {/* Input Area */}
       <footer className="p-4 border-t border-border bg-card/50 backdrop-blur-sm">
         <div className="max-w-3xl mx-auto">
+          {/* Mobile stars counter */}
+          <div className="flex justify-center mb-2 sm:hidden">
+            <StarsCounter used={starsUsed} max={maxStars} />
+          </div>
+          
           <ChatInput
             onSend={sendMessage}
             isLoading={isLoading}
@@ -270,7 +301,7 @@ export function MerkuriChat() {
             onStickerSelect={handleStickerSelect}
           />
           <p className="mt-2 text-xs text-center text-muted-foreground">
-            MERKURI can make mistakes. Verify important information.
+            MERKURI может ошибаться. Проверяйте важную информацию.
           </p>
         </div>
       </footer>
