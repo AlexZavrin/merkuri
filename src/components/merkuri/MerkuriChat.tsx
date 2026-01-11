@@ -78,7 +78,7 @@ export function MerkuriChat() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const { voiceGender, setVoiceGender } = useVoiceSettings();
-  const { tier, starsUsed, maxStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive } = useSubscription();
+  const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, applyPromoCode } = useSubscription();
 
   const {
     messages,
@@ -283,7 +283,7 @@ export function MerkuriChat() {
         </div>
 
         {/* Stars Counter */}
-        <StarsCounter used={starsUsed} max={maxStars} isInfinite={isCreatorModeActive} className="hidden sm:flex" />
+        <StarsCounter used={starsUsed} max={maxStars} total={totalStars} isInfinite={isCreatorModeActive} className="hidden sm:flex" />
 
         <div className="flex items-center gap-2">
           {messages.length > 0 && (
@@ -324,6 +324,7 @@ export function MerkuriChat() {
         onVoiceGenderChange={setVoiceGender}
         currentTier={tier}
         onTierChange={selectTier}
+        onApplyPromoCode={applyPromoCode}
       />
 
       {/* Messages Area */}
@@ -371,7 +372,7 @@ export function MerkuriChat() {
         <div className="max-w-3xl mx-auto">
           {/* Mobile stars counter */}
           <div className="flex justify-center mb-2 sm:hidden">
-            <StarsCounter used={starsUsed} max={maxStars} isInfinite={isCreatorModeActive} />
+            <StarsCounter used={starsUsed} max={maxStars} total={totalStars} isInfinite={isCreatorModeActive} />
           </div>
           
           <ChatInput
