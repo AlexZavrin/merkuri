@@ -1,1 +1,4 @@
 project_id = "fkewkvxqsojrceshacjh"
+
+[functions.merkuri-chat]
+verify_jwt = false
