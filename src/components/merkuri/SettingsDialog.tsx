@@ -8,8 +8,10 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Settings } from "lucide-react";
-import { SubscriptionTier } from "@/hooks/useSubscription";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Settings, Gift, Check, X } from "lucide-react";
+import { SubscriptionTier, PromoResult } from "@/hooks/useSubscription";
 
 export type VoiceGender = "male" | "female";
 
@@ -20,6 +22,7 @@ interface SettingsDialogProps {
   onVoiceGenderChange: (gender: VoiceGender) => void;
   currentTier: SubscriptionTier | null;
   onTierChange: (tier: SubscriptionTier) => void;
+  onApplyPromoCode: (code: string) => PromoResult;
 }
 
 export function SettingsDialog({
@@ -29,7 +32,33 @@ export function SettingsDialog({
   onVoiceGenderChange,
   currentTier,
   onTierChange,
+  onApplyPromoCode,
 }: SettingsDialogProps) {
+  const [promoCode, setPromoCode] = useState("");
+  const [promoResult, setPromoResult] = useState<{ type: PromoResult; message: string } | null>(null);
+
+  const handleApplyPromo = () => {
+    if (!promoCode.trim()) return;
+    
+    const result = onApplyPromoCode(promoCode);
+    
+    const messages: Record<PromoResult, string> = {
+      success: "Промокод активирован! +5 ⭐",
+      invalid: "Неверный промокод",
+      expired: "Промокод истёк",
+      already_used: "Промокод уже использован сегодня",
+    };
+    
+    setPromoResult({ type: result, message: messages[result] });
+    
+    if (result === "success") {
+      setPromoCode("");
+    }
+    
+    // Clear message after 3 seconds
+    setTimeout(() => setPromoResult(null), 3000);
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -44,6 +73,40 @@ export function SettingsDialog({
         </DialogHeader>
 
         <div className="space-y-6 py-4">
+          {/* Promo Code Section */}
+          <div className="space-y-3">
+            <Label className="text-base font-medium flex items-center gap-2">
+              <Gift className="w-4 h-4" />
+              Промокод
+            </Label>
+            <div className="flex gap-2">
+              <Input
+                placeholder="Введите промокод"
+                value={promoCode}
+                onChange={(e) => setPromoCode(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleApplyPromo()}
+                className="flex-1"
+              />
+              <Button onClick={handleApplyPromo} size="sm">
+                Применить
+              </Button>
+            </div>
+            {promoResult && (
+              <div
+                className={`flex items-center gap-2 text-sm ${
+                  promoResult.type === "success" ? "text-green-500" : "text-destructive"
+                }`}
+              >
+                {promoResult.type === "success" ? (
+                  <Check className="w-4 h-4" />
+                ) : (
+                  <X className="w-4 h-4" />
+                )}
+                {promoResult.message}
+              </div>
+            )}
+          </div>
+
           {/* Subscription Tier Selection */}
           <div className="space-y-3">
             <Label className="text-base font-medium">Тариф</Label>

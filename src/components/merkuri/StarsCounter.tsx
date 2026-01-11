@@ -4,13 +4,15 @@ import { cn } from "@/lib/utils";
 interface StarsCounterProps {
   used: number;
   max: number;
+  total: number;
   isInfinite?: boolean;
   className?: string;
 }
 
-export function StarsCounter({ used, max, isInfinite, className }: StarsCounterProps) {
-  const remaining = max - used;
-  const percentage = (remaining / max) * 100;
+export function StarsCounter({ used, max, total, isInfinite, className }: StarsCounterProps) {
+  const remaining = total - used;
+  const percentage = (remaining / total) * 100;
+  const hasBonus = total > max;
   
   if (isInfinite) {
     return (
@@ -26,15 +28,21 @@ export function StarsCounter({ used, max, isInfinite, className }: StarsCounterP
       <Star
         className={cn(
           "w-4 h-4",
-          percentage > 20
-            ? "text-yellow-500 fill-yellow-500"
-            : "text-orange-500 fill-orange-500"
+          hasBonus
+            ? "text-green-500 fill-green-500"
+            : percentage > 20
+              ? "text-yellow-500 fill-yellow-500"
+              : "text-orange-500 fill-orange-500"
         )}
       />
       <span
         className={cn(
           "text-sm font-medium tabular-nums",
-          percentage > 20 ? "text-foreground" : "text-orange-500"
+          hasBonus 
+            ? "text-green-500" 
+            : percentage > 20 
+              ? "text-foreground" 
+              : "text-orange-500"
         )}
       >
         {remaining}/{max}
