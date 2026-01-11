@@ -28,7 +28,7 @@ export function useVoiceChat({ onTranscript, onSpeakingChange }: UseVoiceChatOpt
     const recognition = new SpeechRecognition();
     recognition.continuous = false;
     recognition.interimResults = true;
-    recognition.lang = "en-US";
+    recognition.lang = "ru-RU";
 
     recognition.onstart = () => {
       setIsListening(true);
@@ -96,17 +96,19 @@ export function useVoiceChat({ onTranscript, onSpeakingChange }: UseVoiceChatOpt
       .replace(/\n+/g, ". ");
 
     const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.lang = "ru-RU";
     utterance.rate = 1.0;
     utterance.pitch = 1.0;
     utterance.volume = 1.0;
 
-    // Try to get a good voice
+    // Try to get a Russian voice
     const voices = synthRef.current.getVoices();
-    const preferredVoice = voices.find(
-      (v) => v.name.includes("Google") || v.name.includes("Samantha") || v.name.includes("Alex")
-    );
-    if (preferredVoice) {
-      utterance.voice = preferredVoice;
+    const russianVoice = voices.find(
+      (v) => v.lang.startsWith("ru") && (v.name.includes("Google") || v.name.includes("Milena") || v.name.includes("Yuri"))
+    ) || voices.find((v) => v.lang.startsWith("ru"));
+    
+    if (russianVoice) {
+      utterance.voice = russianVoice;
     }
 
     utterance.onstart = () => {
