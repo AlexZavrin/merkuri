@@ -9,6 +9,15 @@ import { ChatMessage } from "./ChatMessage";
 import { ChatInput } from "./ChatInput";
 import { WelcomeScreen } from "./WelcomeScreen";
 import { MerkuriLogo } from "./MerkuriLogo";
+import { Sticker, STICKERS } from "./StickerPicker";
+
+const STICKER_RESPONSES: Record<string, string> = {
+  fire: "🔥 Огонь! Рад, что вам понравилось! Чем ещё могу помочь?",
+  cool: "😎 Круто! Всегда рад быть полезным!",
+  laugh: "😂 Хаха! Приятно поднять вам настроение!",
+  sad: "😢 Эх... Если что-то не так, расскажите — постараюсь помочь!",
+  busy: "📊 Понимаю, много дел! Обращайтесь, когда будет время.",
+};
 
 export function MerkuriChat() {
   const [isDark, setIsDark] = useState(() => {
@@ -29,6 +38,7 @@ export function MerkuriChat() {
     sendMessage,
     cancelRequest,
     clearMessages,
+    addMessage,
   } = useMerkuriChat();
 
   const handleVoiceTranscript = useCallback((text: string) => {
@@ -89,6 +99,28 @@ export function MerkuriChat() {
     stopSpeaking();
     setSpeakingMessageId(null);
   };
+
+  const handleStickerSelect = useCallback((sticker: Sticker) => {
+    // Add sticker as user message
+    const userMessage = {
+      id: crypto.randomUUID(),
+      role: "user" as const,
+      content: sticker.emoji,
+      timestamp: new Date(),
+    };
+    addMessage(userMessage);
+
+    // Add bot response
+    setTimeout(() => {
+      const botMessage = {
+        id: crypto.randomUUID(),
+        role: "assistant" as const,
+        content: STICKER_RESPONSES[sticker.id] || "Спасибо за стикер!",
+        timestamp: new Date(),
+      };
+      addMessage(botMessage);
+    }, 500);
+  }, [addMessage]);
 
   return (
     <div className="flex flex-col h-screen bg-background">
@@ -177,6 +209,7 @@ export function MerkuriChat() {
             onStartListening={startListening}
             onStopListening={stopListening}
             transcript={transcript}
+            onStickerSelect={handleStickerSelect}
           />
           <p className="mt-2 text-xs text-center text-muted-foreground">
             MERKURI can make mistakes. Verify important information.

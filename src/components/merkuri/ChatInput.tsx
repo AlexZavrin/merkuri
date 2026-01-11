@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Send, Mic, MicOff, Square, Loader2 } from "lucide-react";
+import { Send, Mic, MicOff, Square, Loader2, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { StickerPicker, Sticker } from "./StickerPicker";
 
 interface ChatInputProps {
   onSend: (message: string) => void;
@@ -13,6 +14,7 @@ interface ChatInputProps {
   onStartListening: () => void;
   onStopListening: () => void;
   transcript: string;
+  onStickerSelect?: (sticker: Sticker) => void;
 }
 
 export function ChatInput({
@@ -24,8 +26,10 @@ export function ChatInput({
   onStartListening,
   onStopListening,
   transcript,
+  onStickerSelect,
 }: ChatInputProps) {
   const [input, setInput] = useState("");
+  const [isStickerOpen, setIsStickerOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   // Update input with voice transcript
@@ -68,8 +72,22 @@ export function ChatInput({
     }
   };
 
+  const handleStickerSelect = (sticker: Sticker) => {
+    if (onStickerSelect) {
+      onStickerSelect(sticker);
+    }
+    setIsStickerOpen(false);
+  };
+
   return (
     <div className="relative">
+      {/* Sticker Picker */}
+      <StickerPicker
+        isOpen={isStickerOpen}
+        onSelect={handleStickerSelect}
+        onClose={() => setIsStickerOpen(false)}
+      />
+
       {/* Listening indicator */}
       <AnimatePresence>
         {isListening && (
@@ -86,6 +104,20 @@ export function ChatInput({
       </AnimatePresence>
 
       <div className="flex items-end gap-2 p-2 rounded-2xl bg-card border border-border shadow-lg">
+        {/* Sticker button */}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={() => setIsStickerOpen(!isStickerOpen)}
+          className={cn(
+            "flex-shrink-0 rounded-xl transition-colors",
+            isStickerOpen && "bg-muted"
+          )}
+        >
+          <Paperclip className="w-5 h-5" />
+        </Button>
+
         {/* Voice button */}
         {isVoiceSupported && (
           <Button
