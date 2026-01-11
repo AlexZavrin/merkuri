@@ -1,11 +1,14 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 
+export type VoiceGender = "male" | "female";
+
 interface UseVoiceChatOptions {
   onTranscript: (text: string) => void;
   onSpeakingChange?: (speaking: boolean) => void;
+  voiceGender?: VoiceGender;
 }
 
-export function useVoiceChat({ onTranscript, onSpeakingChange }: UseVoiceChatOptions) {
+export function useVoiceChat({ onTranscript, onSpeakingChange, voiceGender = "male" }: UseVoiceChatOptions) {
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isSupported, setIsSupported] = useState(true);
@@ -101,16 +104,26 @@ export function useVoiceChat({ onTranscript, onSpeakingChange }: UseVoiceChatOpt
     utterance.pitch = 1.0;
     utterance.volume = 1.0;
 
-    // Try to get a Russian male voice
+    // Get Russian voice based on gender preference
     const voices = synthRef.current.getVoices();
-    const russianMaleVoice = voices.find(
-      (v) => v.lang.startsWith("ru") && (v.name.includes("Yuri") || v.name.includes("Dmitri") || v.name.toLowerCase().includes("male"))
-    ) || voices.find(
-      (v) => v.lang.startsWith("ru") && !v.name.includes("Milena") && !v.name.includes("Katya") && !v.name.toLowerCase().includes("female")
-    ) || voices.find((v) => v.lang.startsWith("ru"));
+    let selectedVoice;
     
-    if (russianMaleVoice) {
-      utterance.voice = russianMaleVoice;
+    if (voiceGender === "female") {
+      selectedVoice = voices.find(
+        (v) => v.lang.startsWith("ru") && (v.name.includes("Milena") || v.name.includes("Katya") || v.name.toLowerCase().includes("female"))
+      ) || voices.find(
+        (v) => v.lang.startsWith("ru") && !v.name.includes("Yuri") && !v.name.includes("Dmitri") && !v.name.toLowerCase().includes("male")
+      ) || voices.find((v) => v.lang.startsWith("ru"));
+    } else {
+      selectedVoice = voices.find(
+        (v) => v.lang.startsWith("ru") && (v.name.includes("Yuri") || v.name.includes("Dmitri") || v.name.toLowerCase().includes("male"))
+      ) || voices.find(
+        (v) => v.lang.startsWith("ru") && !v.name.includes("Milena") && !v.name.includes("Katya") && !v.name.toLowerCase().includes("female")
+      ) || voices.find((v) => v.lang.startsWith("ru"));
+    }
+    
+    if (selectedVoice) {
+      utterance.voice = selectedVoice;
     }
 
     utterance.onstart = () => {
@@ -129,7 +142,7 @@ export function useVoiceChat({ onTranscript, onSpeakingChange }: UseVoiceChatOpt
     };
 
     synthRef.current.speak(utterance);
-  }, [onSpeakingChange]);
+  }, [onSpeakingChange, voiceGender]);
 
   const stopSpeaking = useCallback(() => {
     if (synthRef.current) {
