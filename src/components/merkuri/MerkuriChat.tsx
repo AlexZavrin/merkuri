@@ -11,13 +11,51 @@ import { WelcomeScreen } from "./WelcomeScreen";
 import { MerkuriLogo } from "./MerkuriLogo";
 import { Sticker, STICKERS } from "./StickerPicker";
 
-const STICKER_RESPONSES: Record<string, string> = {
-  fire: "🔥 Огонь! Рад, что вам понравилось! Чем ещё могу помочь?",
-  cool: "😎 Круто! Всегда рад быть полезным!",
-  laugh: "😂 Хаха! Приятно поднять вам настроение!",
-  sad: "😢 Эх... Если что-то не так, расскажите — постараюсь помочь!",
-  busy: "📊 Понимаю, много дел! Обращайтесь, когда будет время.",
+const STICKER_RESPONSES: Record<string, string[]> = {
+  fire: [
+    "🔥 Огонь! Рад, что вам понравилось! Чем ещё могу помочь?",
+    "🔥 Жара! Это точно было круто!",
+    "🔥 Горячо! Спасибо за поддержку!",
+    "🔥 Пламя! Вы меня вдохновляете продолжать!",
+    "🔥 Феерично! Давайте ещё что-нибудь зажжём!",
+  ],
+  cool: [
+    "😎 Круто! Всегда рад быть полезным!",
+    "😎 Класс! Приятно слышать!",
+    "😎 Супер! Обращайтесь ещё!",
+    "😎 Чётко! Рад, что попал в точку!",
+    "😎 Отлично! Продолжаем в том же духе!",
+  ],
+  laugh: [
+    "😂 Хаха! Приятно поднять вам настроение!",
+    "😂 Ахаха! Смех — лучшее лекарство!",
+    "😂 Рад, что рассмешил! Юмор — моя сильная сторона!",
+    "😂 Хихи! Люблю, когда весело!",
+    "😂 Ого, так смешно? Записываю в свои хиты!",
+  ],
+  sad: [
+    "😢 Эх... Если что-то не так, расскажите — постараюсь помочь!",
+    "😢 Что случилось? Я здесь, чтобы поддержать!",
+    "😢 Не грустите! Давайте вместе найдём решение!",
+    "😢 Мне жаль... Чем могу помочь?",
+    "😢 Печально слышать... Рассказывайте, что произошло!",
+  ],
+  busy: [
+    "📊 Понимаю, много дел! Обращайтесь, когда будет время.",
+    "📊 Занят? Без проблем, я подожду!",
+    "📊 Работа кипит! Удачи, возвращайтесь!",
+    "📊 Понял, не отвлекаю! Буду на связи!",
+    "📊 Вижу, дедлайны горят! Держитесь там!",
+  ],
 };
+
+function getRandomResponse(stickerId: string): string {
+  const responses = STICKER_RESPONSES[stickerId];
+  if (!responses || responses.length === 0) {
+    return "Спасибо за стикер!";
+  }
+  return responses[Math.floor(Math.random() * responses.length)];
+}
 
 export function MerkuriChat() {
   const [isDark, setIsDark] = useState(() => {
@@ -115,7 +153,7 @@ export function MerkuriChat() {
       const botMessage = {
         id: crypto.randomUUID(),
         role: "assistant" as const,
-        content: STICKER_RESPONSES[sticker.id] || "Спасибо за стикер!",
+        content: getRandomResponse(sticker.id),
         timestamp: new Date(),
       };
       addMessage(botMessage);
