@@ -1,0 +1,188 @@
+import { useRef, useEffect, useCallback, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { RotateCcw, Moon, Sun } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useMerkuriChat } from "@/hooks/useMerkuriChat";
+import { useVoiceChat } from "@/hooks/useVoiceChat";
+import { useToast } from "@/hooks/use-toast";
+import { ChatMessage } from "./ChatMessage";
+import { ChatInput } from "./ChatInput";
+import { WelcomeScreen } from "./WelcomeScreen";
+import { MerkuriLogo } from "./MerkuriLogo";
+
+export function MerkuriChat() {
+  const [isDark, setIsDark] = useState(() => {
+    if (typeof window !== "undefined") {
+      return document.documentElement.classList.contains("dark");
+    }
+    return false;
+  });
+  const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
+
+  const {
+    messages,
+    isLoading,
+    error,
+    sendMessage,
+    cancelRequest,
+    clearMessages,
+  } = useMerkuriChat();
+
+  const handleVoiceTranscript = useCallback((text: string) => {
+    if (text.trim()) {
+      sendMessage(text);
+    }
+  }, [sendMessage]);
+
+  const {
+    isListening,
+    isSpeaking,
+    isSupported: isVoiceSupported,
+    transcript,
+    startListening,
+    stopListening,
+    speak,
+    stopSpeaking,
+  } = useVoiceChat({
+    onTranscript: handleVoiceTranscript,
+    onSpeakingChange: (speaking) => {
+      if (!speaking) {
+        setSpeakingMessageId(null);
+      }
+    },
+  });
+
+  // Scroll to bottom on new messages
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  // Show error toast
+  useEffect(() => {
+    if (error) {
+      toast({
+        title: "Error",
+        description: error,
+        variant: "destructive",
+      });
+    }
+  }, [error, toast]);
+
+  // Toggle dark mode
+  const toggleTheme = () => {
+    setIsDark((prev) => {
+      const newValue = !prev;
+      document.documentElement.classList.toggle("dark", newValue);
+      return newValue;
+    });
+  };
+
+  const handleSpeak = (messageId: string, text: string) => {
+    setSpeakingMessageId(messageId);
+    speak(text);
+  };
+
+  const handleStopSpeaking = () => {
+    stopSpeaking();
+    setSpeakingMessageId(null);
+  };
+
+  return (
+    <div className="flex flex-col h-screen bg-background">
+      {/* Header */}
+      <header className="flex items-center justify-between px-4 py-3 border-b border-border bg-card/50 backdrop-blur-sm">
+        <div className="flex items-center gap-3">
+          <MerkuriLogo size="sm" animated={false} speaking={isLoading} />
+          <div>
+            <h1 className="font-display font-bold text-lg merkuri-gradient-text">MERKURI</h1>
+            <p className="text-xs text-muted-foreground">AI Research Assistant</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {messages.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={clearMessages}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <RotateCcw className="w-4 h-4 mr-1" />
+              New Chat
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={toggleTheme}
+            className="rounded-lg"
+          >
+            {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+          </Button>
+        </div>
+      </header>
+
+      {/* Messages Area */}
+      <main className="flex-1 overflow-y-auto">
+        <div className="max-w-3xl mx-auto">
+          <AnimatePresence mode="wait">
+            {messages.length === 0 ? (
+              <motion.div
+                key="welcome"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+              >
+                <WelcomeScreen onSuggestionClick={sendMessage} />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="messages"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="py-4"
+              >
+                {messages.map((message) => (
+                  <ChatMessage
+                    key={message.id}
+                    message={message}
+                    onSpeak={
+                      isVoiceSupported && message.role === "assistant"
+                        ? (text) => handleSpeak(message.id, text)
+                        : undefined
+                    }
+                    isSpeaking={speakingMessageId === message.id && isSpeaking}
+                    onStopSpeaking={handleStopSpeaking}
+                  />
+                ))}
+                <div ref={messagesEndRef} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </main>
+
+      {/* Input Area */}
+      <footer className="p-4 border-t border-border bg-card/50 backdrop-blur-sm">
+        <div className="max-w-3xl mx-auto">
+          <ChatInput
+            onSend={sendMessage}
+            isLoading={isLoading}
+            onCancel={cancelRequest}
+            isListening={isListening}
+            isVoiceSupported={isVoiceSupported}
+            onStartListening={startListening}
+            onStopListening={stopListening}
+            transcript={transcript}
+          />
+          <p className="mt-2 text-xs text-center text-muted-foreground">
+            MERKURI can make mistakes. Verify important information.
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+}
