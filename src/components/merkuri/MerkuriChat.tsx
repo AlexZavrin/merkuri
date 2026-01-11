@@ -239,6 +239,8 @@ export function MerkuriChat() {
         onOpenChange={setIsSettingsOpen}
         voiceGender={voiceGender}
         onVoiceGenderChange={setVoiceGender}
+        currentTier={tier}
+        onTierChange={selectTier}
       />
 
       {/* Messages Area */}

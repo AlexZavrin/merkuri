@@ -9,6 +9,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Settings } from "lucide-react";
+import { SubscriptionTier } from "@/hooks/useSubscription";
 
 export type VoiceGender = "male" | "female";
 
@@ -17,6 +18,8 @@ interface SettingsDialogProps {
   onOpenChange: (open: boolean) => void;
   voiceGender: VoiceGender;
   onVoiceGenderChange: (gender: VoiceGender) => void;
+  currentTier: SubscriptionTier | null;
+  onTierChange: (tier: SubscriptionTier) => void;
 }
 
 export function SettingsDialog({
@@ -24,6 +27,8 @@ export function SettingsDialog({
   onOpenChange,
   voiceGender,
   onVoiceGenderChange,
+  currentTier,
+  onTierChange,
 }: SettingsDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -39,6 +44,49 @@ export function SettingsDialog({
         </DialogHeader>
 
         <div className="space-y-6 py-4">
+          {/* Subscription Tier Selection */}
+          <div className="space-y-3">
+            <Label className="text-base font-medium">Тариф</Label>
+            <RadioGroup
+              value={currentTier || ""}
+              onValueChange={(value) => onTierChange(value as SubscriptionTier)}
+              className="grid grid-cols-2 gap-4"
+            >
+              <div>
+                <RadioGroupItem
+                  value="normal"
+                  id="tier-normal"
+                  className="peer sr-only"
+                />
+                <Label
+                  htmlFor="tier-normal"
+                  className="flex flex-col items-center justify-between rounded-xl border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-colors"
+                >
+                  <span className="text-3xl mb-2">⭐</span>
+                  <span className="font-medium">Normal</span>
+                  <span className="text-xs text-muted-foreground">15 сообщ/день</span>
+                  <span className="text-xs text-green-500 font-medium mt-1">Бесплатно</span>
+                </Label>
+              </div>
+              <div>
+                <RadioGroupItem
+                  value="pro"
+                  id="tier-pro"
+                  className="peer sr-only"
+                />
+                <Label
+                  htmlFor="tier-pro"
+                  className="flex flex-col items-center justify-between rounded-xl border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-colors"
+                >
+                  <span className="text-3xl mb-2">🚀</span>
+                  <span className="font-medium">PRO</span>
+                  <span className="text-xs text-muted-foreground">150 сообщ/день</span>
+                  <span className="text-xs text-primary font-medium mt-1">30₽/мес</span>
+                </Label>
+              </div>
+            </RadioGroup>
+          </div>
+
           {/* Voice Gender Selection */}
           <div className="space-y-3">
             <Label className="text-base font-medium">Голос ассистента</Label>
