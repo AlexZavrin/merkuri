@@ -101,14 +101,16 @@ export function useVoiceChat({ onTranscript, onSpeakingChange }: UseVoiceChatOpt
     utterance.pitch = 1.0;
     utterance.volume = 1.0;
 
-    // Try to get a Russian voice
+    // Try to get a Russian male voice
     const voices = synthRef.current.getVoices();
-    const russianVoice = voices.find(
-      (v) => v.lang.startsWith("ru") && (v.name.includes("Google") || v.name.includes("Milena") || v.name.includes("Yuri"))
+    const russianMaleVoice = voices.find(
+      (v) => v.lang.startsWith("ru") && (v.name.includes("Yuri") || v.name.includes("Dmitri") || v.name.toLowerCase().includes("male"))
+    ) || voices.find(
+      (v) => v.lang.startsWith("ru") && !v.name.includes("Milena") && !v.name.includes("Katya") && !v.name.toLowerCase().includes("female")
     ) || voices.find((v) => v.lang.startsWith("ru"));
     
-    if (russianVoice) {
-      utterance.voice = russianVoice;
+    if (russianMaleVoice) {
+      utterance.voice = russianMaleVoice;
     }
 
     utterance.onstart = () => {
