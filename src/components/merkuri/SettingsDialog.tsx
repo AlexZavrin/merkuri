@@ -6,6 +6,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
@@ -80,7 +81,7 @@ export function SettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md max-h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Settings className="w-5 h-5" />
@@ -91,173 +92,175 @@ export function SettingsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6 py-4">
-          {/* Promo Code Section */}
-          <div className="space-y-3">
-            <Label className="text-base font-medium flex items-center gap-2">
-              <Gift className="w-4 h-4" />
-              Промокод
-            </Label>
-            <div className="flex gap-2">
-              <Input
-                placeholder="Введите промокод"
-                value={promoCode}
-                onChange={(e) => setPromoCode(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleApplyPromo()}
-                className="flex-1"
-              />
-              <Button onClick={handleApplyPromo} size="sm">
-                Применить
+        <ScrollArea className="flex-1 max-h-[60vh] pr-4">
+          <div className="space-y-6 py-4">
+            {/* Promo Code Section */}
+            <div className="space-y-3">
+              <Label className="text-base font-medium flex items-center gap-2">
+                <Gift className="w-4 h-4" />
+                Промокод
+              </Label>
+              <div className="flex gap-2">
+                <Input
+                  placeholder="Введите промокод"
+                  value={promoCode}
+                  onChange={(e) => setPromoCode(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleApplyPromo()}
+                  className="flex-1"
+                />
+                <Button onClick={handleApplyPromo} size="sm">
+                  Применить
+                </Button>
+              </div>
+              {promoResult && (
+                <div
+                  className={`flex items-center gap-2 text-sm ${
+                    promoResult.type === "success" || promoResult.type === "sticker_unlocked" ? "text-green-500" : "text-destructive"
+                  }`}
+                >
+                  {promoResult.type === "success" || promoResult.type === "sticker_unlocked" ? (
+                    <Check className="w-4 h-4" />
+                  ) : (
+                    <X className="w-4 h-4" />
+                  )}
+                  {promoResult.message}
+                </div>
+              )}
+            </div>
+
+            {/* Subscription Tier Selection */}
+            <div className="space-y-3">
+              <Label className="text-base font-medium">Тариф</Label>
+              <RadioGroup
+                value={currentTier || ""}
+                onValueChange={(value) => onTierChange(value as SubscriptionTier)}
+                className="grid grid-cols-2 gap-4"
+              >
+                <div>
+                  <RadioGroupItem
+                    value="normal"
+                    id="tier-normal"
+                    className="peer sr-only"
+                  />
+                  <Label
+                    htmlFor="tier-normal"
+                    className="flex flex-col items-center justify-between rounded-xl border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-colors"
+                  >
+                    <span className="text-3xl mb-2">⭐</span>
+                    <span className="font-medium">Normal</span>
+                    <span className="text-xs text-muted-foreground">15 сообщ/день</span>
+                    <span className="text-xs text-green-500 font-medium mt-1">Бесплатно</span>
+                  </Label>
+                </div>
+                <div>
+                  <RadioGroupItem
+                    value="pro"
+                    id="tier-pro"
+                    className="peer sr-only"
+                  />
+                  <Label
+                    htmlFor="tier-pro"
+                    className="flex flex-col items-center justify-between rounded-xl border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-colors"
+                  >
+                    <span className="text-3xl mb-2">🚀</span>
+                    <span className="font-medium">PRO</span>
+                    <span className="text-xs text-muted-foreground">150 сообщ/день</span>
+                    <span className="text-xs text-primary font-medium mt-1">30₽/мес</span>
+                  </Label>
+                </div>
+              </RadioGroup>
+            </div>
+
+            {/* Voice Gender Selection */}
+            <div className="space-y-3">
+              <Label className="text-base font-medium">Голос ассистента</Label>
+              <RadioGroup
+                value={voiceGender}
+                onValueChange={(value) => onVoiceGenderChange(value as VoiceGender)}
+                className="grid grid-cols-2 gap-4"
+              >
+                <div>
+                  <RadioGroupItem
+                    value="male"
+                    id="voice-male"
+                    className="peer sr-only"
+                  />
+                  <Label
+                    htmlFor="voice-male"
+                    className="flex flex-col items-center justify-between rounded-xl border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-colors"
+                  >
+                    <span className="text-3xl mb-2">👨</span>
+                    <span className="font-medium">Мужской</span>
+                    <span className="text-xs text-muted-foreground">Yuri / Dmitri</span>
+                  </Label>
+                </div>
+                <div>
+                  <RadioGroupItem
+                    value="female"
+                    id="voice-female"
+                    className="peer sr-only"
+                  />
+                  <Label
+                    htmlFor="voice-female"
+                    className="flex flex-col items-center justify-between rounded-xl border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-colors"
+                  >
+                    <span className="text-3xl mb-2">👩</span>
+                    <span className="font-medium">Женский</span>
+                    <span className="text-xs text-muted-foreground">Milena / Katya</span>
+                  </Label>
+                </div>
+              </RadioGroup>
+            </div>
+
+            {/* Parental Control Section */}
+            <div className="space-y-3">
+              <Label className="text-base font-medium flex items-center gap-2">
+                <Shield className="w-4 h-4" />
+                Родительский контроль
+              </Label>
+              <Button
+                variant="outline"
+                className="w-full justify-between"
+                onClick={() => setIsParentalControlOpen(true)}
+              >
+                <span>Настроить ограничения</span>
+                <span className="text-muted-foreground">
+                  {isParentalEnabled ? ageRestriction : "Не настроено"}
+                </span>
               </Button>
             </div>
-            {promoResult && (
-              <div
-                className={`flex items-center gap-2 text-sm ${
-                  promoResult.type === "success" || promoResult.type === "sticker_unlocked" ? "text-green-500" : "text-destructive"
-                }`}
-              >
-                {promoResult.type === "success" || promoResult.type === "sticker_unlocked" ? (
-                  <Check className="w-4 h-4" />
-                ) : (
-                  <X className="w-4 h-4" />
-                )}
-                {promoResult.message}
-              </div>
-            )}
-          </div>
 
-          {/* Subscription Tier Selection */}
-          <div className="space-y-3">
-            <Label className="text-base font-medium">Тариф</Label>
-            <RadioGroup
-              value={currentTier || ""}
-              onValueChange={(value) => onTierChange(value as SubscriptionTier)}
-              className="grid grid-cols-2 gap-4"
-            >
-              <div>
-                <RadioGroupItem
-                  value="normal"
-                  id="tier-normal"
-                  className="peer sr-only"
-                />
-                <Label
-                  htmlFor="tier-normal"
-                  className="flex flex-col items-center justify-between rounded-xl border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-colors"
-                >
-                  <span className="text-3xl mb-2">⭐</span>
-                  <span className="font-medium">Normal</span>
-                  <span className="text-xs text-muted-foreground">15 сообщ/день</span>
-                  <span className="text-xs text-green-500 font-medium mt-1">Бесплатно</span>
+            {/* Regular Mode Section */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <Label className="text-base font-medium flex items-center gap-2">
+                  <Flame className="w-4 h-4 text-orange-500" />
+                  Режим регулярности
                 </Label>
-              </div>
-              <div>
-                <RadioGroupItem
-                  value="pro"
-                  id="tier-pro"
-                  className="peer sr-only"
+                <Switch
+                  checked={regularModeEnabled}
+                  onCheckedChange={onRegularModeChange}
                 />
-                <Label
-                  htmlFor="tier-pro"
-                  className="flex flex-col items-center justify-between rounded-xl border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-colors"
-                >
-                  <span className="text-3xl mb-2">🚀</span>
-                  <span className="font-medium">PRO</span>
-                  <span className="text-xs text-muted-foreground">150 сообщ/день</span>
-                  <span className="text-xs text-primary font-medium mt-1">30₽/мес</span>
-                </Label>
               </div>
-            </RadioGroup>
-          </div>
-
-          {/* Voice Gender Selection */}
-          <div className="space-y-3">
-            <Label className="text-base font-medium">Голос ассистента</Label>
-            <RadioGroup
-              value={voiceGender}
-              onValueChange={(value) => onVoiceGenderChange(value as VoiceGender)}
-              className="grid grid-cols-2 gap-4"
-            >
-              <div>
-                <RadioGroupItem
-                  value="male"
-                  id="voice-male"
-                  className="peer sr-only"
-                />
-                <Label
-                  htmlFor="voice-male"
-                  className="flex flex-col items-center justify-between rounded-xl border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-colors"
-                >
-                  <span className="text-3xl mb-2">👨</span>
-                  <span className="font-medium">Мужской</span>
-                  <span className="text-xs text-muted-foreground">Yuri / Dmitri</span>
-                </Label>
-              </div>
-              <div>
-                <RadioGroupItem
-                  value="female"
-                  id="voice-female"
-                  className="peer sr-only"
-                />
-                <Label
-                  htmlFor="voice-female"
-                  className="flex flex-col items-center justify-between rounded-xl border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary [&:has([data-state=checked])]:border-primary cursor-pointer transition-colors"
-                >
-                  <span className="text-3xl mb-2">👩</span>
-                  <span className="font-medium">Женский</span>
-                  <span className="text-xs text-muted-foreground">Milena / Katya</span>
-                </Label>
-              </div>
-            </RadioGroup>
-          </div>
-
-          {/* Parental Control Section */}
-          <div className="space-y-3">
-            <Label className="text-base font-medium flex items-center gap-2">
-              <Shield className="w-4 h-4" />
-              Родительский контроль
-            </Label>
-            <Button
-              variant="outline"
-              className="w-full justify-between"
-              onClick={() => setIsParentalControlOpen(true)}
-            >
-              <span>Настроить ограничения</span>
-              <span className="text-muted-foreground">
-                {isParentalEnabled ? ageRestriction : "Не настроено"}
-              </span>
-            </Button>
-          </div>
-
-          {/* Regular Mode Section */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label className="text-base font-medium flex items-center gap-2">
-                <Flame className="w-4 h-4 text-orange-500" />
-                Режим регулярности
-              </Label>
-              <Switch
-                checked={regularModeEnabled}
-                onCheckedChange={onRegularModeChange}
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Меркури будет предлагать интересные задачки для решения
-            </p>
-            
-            {/* Streak Counter */}
-            {regularModeEnabled && (
-              <div className="flex items-center gap-2 p-3 bg-gradient-to-r from-orange-500/10 to-red-500/10 rounded-xl border border-orange-500/20">
-                <Flame className="w-6 h-6 text-orange-500" />
-                <div>
-                  <div className="font-bold text-lg text-orange-500">{streakCount}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {streakCount === 1 ? "день подряд" : streakCount >= 2 && streakCount <= 4 ? "дня подряд" : "дней подряд"}
+              <p className="text-xs text-muted-foreground">
+                Меркури будет предлагать интересные задачки для решения
+              </p>
+              
+              {/* Streak Counter */}
+              {regularModeEnabled && (
+                <div className="flex items-center gap-2 p-3 bg-gradient-to-r from-orange-500/10 to-red-500/10 rounded-xl border border-orange-500/20">
+                  <Flame className="w-6 h-6 text-orange-500" />
+                  <div>
+                    <div className="font-bold text-lg text-orange-500">{streakCount}</div>
+                    <div className="text-xs text-muted-foreground">
+                      {streakCount === 1 ? "день подряд" : streakCount >= 2 && streakCount <= 4 ? "дня подряд" : "дней подряд"}
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
-        </div>
+        </ScrollArea>
       </DialogContent>
 
       {/* Parental Control Dialog */}
