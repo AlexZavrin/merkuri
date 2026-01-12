@@ -5,11 +5,21 @@ export type SubscriptionTier = "normal" | "pro";
 interface PromoCode {
   bonusStars: number;
   expiresAt?: string; // ISO date string, undefined = never expires
+  seasonalPeriod?: { startMonth: number; startDay: number; endMonth: number; endDay: number }; // For yearly recurring promos
   oncePerDay: boolean;
+  unlockSticker?: string; // Sticker ID to unlock permanently
+  permanent?: boolean; // If true, can only be used once ever
 }
 
 const PROMO_CODES: Record<string, PromoCode> = {
   star: { bonusStars: 5, oncePerDay: true },
+  "new year": { 
+    bonusStars: 0, 
+    oncePerDay: false, 
+    permanent: true,
+    unlockSticker: "newyear",
+    seasonalPeriod: { startMonth: 1, startDay: 1, endMonth: 1, endDay: 31 },
+  },
 };
 
 interface SubscriptionState {
@@ -19,6 +29,7 @@ interface SubscriptionState {
   lastResetDate: string;
   creatorModeDate?: string;
   usedPromoCodes: Record<string, string>; // code -> last used date
+  unlockedStickers: string[]; // permanently unlocked sticker IDs
 }
 
 const TIER_LIMITS = {
@@ -34,7 +45,7 @@ function getTodayString(): string {
 
 function loadState(): SubscriptionState {
   if (typeof window === "undefined") {
-    return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {} };
+    return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [] };
   }
   
   try {
@@ -51,15 +62,21 @@ function loadState(): SubscriptionState {
           lastResetDate: today, 
           creatorModeDate: undefined,
           usedPromoCodes: state.usedPromoCodes || {},
+          unlockedStickers: state.unlockedStickers || [],
         };
       }
-      return { ...state, usedPromoCodes: state.usedPromoCodes || {}, bonusStars: state.bonusStars || 0 };
+      return { 
+        ...state, 
+        usedPromoCodes: state.usedPromoCodes || {}, 
+        bonusStars: state.bonusStars || 0,
+        unlockedStickers: state.unlockedStickers || [],
+      };
     }
   } catch {
     // Ignore parse errors
   }
   
-  return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {} };
+  return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [] };
 }
 
 function saveState(state: SubscriptionState): void {
@@ -68,7 +85,19 @@ function saveState(state: SubscriptionState): void {
   }
 }
 
-export type PromoResult = "success" | "invalid" | "expired" | "already_used";
+function isInSeasonalPeriod(period: { startMonth: number; startDay: number; endMonth: number; endDay: number }): boolean {
+  const now = new Date();
+  const month = now.getMonth() + 1; // 1-12
+  const day = now.getDate();
+  
+  if (month === period.startMonth && day >= period.startDay) return true;
+  if (month === period.endMonth && day <= period.endDay) return true;
+  if (month > period.startMonth && month < period.endMonth) return true;
+  
+  return false;
+}
+
+export type PromoResult = "success" | "invalid" | "expired" | "already_used" | "sticker_unlocked";
 
 export function useSubscription() {
   const [state, setState] = useState<SubscriptionState>(loadState);
@@ -101,17 +130,45 @@ export function useSubscription() {
       return "invalid";
     }
 
-    // Check expiration
+    // Check fixed expiration date
     if (promo.expiresAt && new Date(promo.expiresAt) < new Date()) {
+      return "expired";
+    }
+
+    // Check seasonal period (works every year)
+    if (promo.seasonalPeriod && !isInSeasonalPeriod(promo.seasonalPeriod)) {
       return "expired";
     }
 
     const today = getTodayString();
     const lastUsed = state.usedPromoCodes[normalizedCode];
 
+    // Check if already used (permanent codes can only be used once ever)
+    if (promo.permanent && lastUsed) {
+      return "already_used";
+    }
+
     // Check if already used today (for once per day codes)
     if (promo.oncePerDay && lastUsed === today) {
       return "already_used";
+    }
+
+    // Handle sticker unlock
+    if (promo.unlockSticker) {
+      if (state.unlockedStickers.includes(promo.unlockSticker)) {
+        return "already_used";
+      }
+      
+      setState((prev) => ({
+        ...prev,
+        unlockedStickers: [...prev.unlockedStickers, promo.unlockSticker!],
+        usedPromoCodes: {
+          ...prev.usedPromoCodes,
+          [normalizedCode]: today,
+        },
+      }));
+      
+      return "sticker_unlocked";
     }
 
     setState((prev) => ({
@@ -124,7 +181,7 @@ export function useSubscription() {
     }));
 
     return "success";
-  }, [state.usedPromoCodes]);
+  }, [state.usedPromoCodes, state.unlockedStickers]);
 
   const isCreatorModeActive = state.creatorModeDate === getTodayString();
   const maxStars = state.tier ? TIER_LIMITS[state.tier] : 0;
@@ -145,5 +202,6 @@ export function useSubscription() {
     activateCreatorMode,
     isCreatorModeActive,
     applyPromoCode,
+    unlockedStickers: state.unlockedStickers,
   };
 }

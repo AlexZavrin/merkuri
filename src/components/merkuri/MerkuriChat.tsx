@@ -51,6 +51,20 @@ const STICKER_RESPONSES: Record<string, string[]> = {
     "📊 Понял, не отвлекаю! Буду на связи!",
     "📊 Вижу, дедлайны горят! Держитесь там!",
   ],
+  heart: [
+    "❤️ Спасибо за тепло! Мне очень приятно!",
+    "❤️ Ой, как мило! Я тоже вас люблю!",
+    "❤️ Сердечко! Вы делаете мой день лучше!",
+    "❤️ Так трогательно! Спасибо вам!",
+    "❤️ Взаимно! Вы замечательный собеседник!",
+  ],
+  newyear: [
+    "🎄 С Новым Годом! Пусть всё сбудется!",
+    "🎄 Праздничное настроение! Желаю счастья и радости!",
+    "🎄 Ёлочка! Волшебного нового года вам!",
+    "🎄 Новогоднее чудо! Пусть мечты становятся реальностью!",
+    "🎄 Праздник приближается! Загадывайте желания!",
+  ],
 };
 
 function getRandomResponse(stickerId: string): string {
@@ -78,7 +92,7 @@ export function MerkuriChat() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const { voiceGender, setVoiceGender } = useVoiceSettings();
-  const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, applyPromoCode } = useSubscription();
+  const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, applyPromoCode, unlockedStickers } = useSubscription();
 
   const {
     messages,
@@ -385,6 +399,7 @@ export function MerkuriChat() {
             onStopListening={stopListening}
             transcript={transcript}
             onStickerSelect={handleStickerSelect}
+            unlockedStickers={unlockedStickers}
           />
           <p className="mt-2 text-xs text-center text-muted-foreground">
             MERKURI может ошибаться. Проверяйте важную информацию.
