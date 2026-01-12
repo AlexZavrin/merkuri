@@ -34,12 +34,8 @@ export function ChatInput({
   const [isStickerOpen, setIsStickerOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  // Update input with voice transcript
-  useEffect(() => {
-    if (transcript) {
-      setInput(transcript);
-    }
-  }, [transcript]);
+  // Voice transcript is sent directly via onTranscript callback,
+  // so we don't update the input field with it
 
   // Auto-resize textarea
   useEffect(() => {
