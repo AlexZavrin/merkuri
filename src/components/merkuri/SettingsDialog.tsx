@@ -81,8 +81,8 @@ export function SettingsDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md max-h-[85vh] flex flex-col">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-md max-h-[85vh] overflow-hidden">
+        <DialogHeader className="flex-shrink-0">
           <DialogTitle className="flex items-center gap-2">
             <Settings className="w-5 h-5" />
             Настройки
@@ -92,7 +92,7 @@ export function SettingsDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 max-h-[60vh] pr-4">
+        <div className="overflow-y-auto max-h-[calc(85vh-100px)] pr-2 -mr-2">
           <div className="space-y-6 py-4">
             {/* Promo Code Section */}
             <div className="space-y-3">
@@ -260,7 +260,7 @@ export function SettingsDialog({
               )}
             </div>
           </div>
-        </ScrollArea>
+        </div>
       </DialogContent>
 
       {/* Parental Control Dialog */}
