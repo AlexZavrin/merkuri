@@ -18,12 +18,21 @@ export function useVoiceChat({ onTranscript, onSpeakingChange, voiceGender = "ma
   const synthRef = useRef<SpeechSynthesis | null>(null);
 
   useEffect(() => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    // Check for SpeechRecognition support (including Android Chrome)
+    const SpeechRecognition = (window as any).SpeechRecognition || 
+                               (window as any).webkitSpeechRecognition ||
+                               (window as any).mozSpeechRecognition ||
+                               (window as any).msSpeechRecognition;
     const speechSynthesis = window.speechSynthesis;
 
-    if (!SpeechRecognition || !speechSynthesis) {
+    if (!SpeechRecognition) {
+      console.warn("SpeechRecognition not supported on this device");
       setIsSupported(false);
       return;
+    }
+
+    if (!speechSynthesis) {
+      console.warn("SpeechSynthesis not supported, but recognition is available");
     }
 
     synthRef.current = speechSynthesis;
