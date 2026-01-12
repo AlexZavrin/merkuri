@@ -43,8 +43,12 @@ export function ParentalControlDialog({
   onSetAgeRestriction,
   onVerifyPassword,
 }: ParentalControlDialogProps) {
+  // No password required for 16+ and 18+
+  const requiresPassword = isEnabled && ageRestriction !== "16+" && ageRestriction !== "18+";
+  
   const [step, setStep] = useState<FlowStep>(() => {
     if (!isEnabled) return "create_password";
+    if (!requiresPassword) return "settings";
     return "verify_password";
   });
   
@@ -61,7 +65,15 @@ export function ParentalControlDialog({
       setConfirmPassword("");
       setError(null);
       setShowPassword(false);
-      setStep(isEnabled ? "verify_password" : "create_password");
+      // Determine initial step based on current settings
+      const needsPassword = isEnabled && ageRestriction !== "16+" && ageRestriction !== "18+";
+      if (!isEnabled) {
+        setStep("create_password");
+      } else if (!needsPassword) {
+        setStep("settings");
+      } else {
+        setStep("verify_password");
+      }
     }
     onOpenChange(newOpen);
   };
