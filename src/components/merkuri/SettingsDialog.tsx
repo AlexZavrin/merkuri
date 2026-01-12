@@ -10,8 +10,10 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Settings, Gift, Check, X } from "lucide-react";
+import { Settings, Gift, Check, X, Shield } from "lucide-react";
 import { SubscriptionTier, PromoResult } from "@/hooks/useSubscription";
+import { useParentalControl, AgeRestriction } from "@/hooks/useParentalControl";
+import { ParentalControlDialog } from "./ParentalControlDialog";
 
 export type VoiceGender = "male" | "female";
 
@@ -36,6 +38,15 @@ export function SettingsDialog({
 }: SettingsDialogProps) {
   const [promoCode, setPromoCode] = useState("");
   const [promoResult, setPromoResult] = useState<{ type: PromoResult; message: string } | null>(null);
+  const [isParentalControlOpen, setIsParentalControlOpen] = useState(false);
+  
+  const {
+    isEnabled: isParentalEnabled,
+    ageRestriction,
+    setPassword,
+    setAgeRestriction,
+    verifyPassword,
+  } = useParentalControl();
 
   const handleApplyPromo = () => {
     if (!promoCode.trim()) return;
@@ -191,8 +202,37 @@ export function SettingsDialog({
               </div>
             </RadioGroup>
           </div>
+
+          {/* Parental Control Section */}
+          <div className="space-y-3">
+            <Label className="text-base font-medium flex items-center gap-2">
+              <Shield className="w-4 h-4" />
+              Родительский контроль
+            </Label>
+            <Button
+              variant="outline"
+              className="w-full justify-between"
+              onClick={() => setIsParentalControlOpen(true)}
+            >
+              <span>Настроить ограничения</span>
+              <span className="text-muted-foreground">
+                {isParentalEnabled ? ageRestriction : "Не настроено"}
+              </span>
+            </Button>
+          </div>
         </div>
       </DialogContent>
+
+      {/* Parental Control Dialog */}
+      <ParentalControlDialog
+        open={isParentalControlOpen}
+        onOpenChange={setIsParentalControlOpen}
+        isEnabled={isParentalEnabled}
+        ageRestriction={ageRestriction}
+        onSetPassword={setPassword}
+        onSetAgeRestriction={setAgeRestriction}
+        onVerifyPassword={verifyPassword}
+      />
     </Dialog>
   );
 }
