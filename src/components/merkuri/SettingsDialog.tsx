@@ -46,12 +46,13 @@ export function SettingsDialog({
       success: "Промокод активирован! +5 ⭐",
       invalid: "Неверный промокод",
       expired: "Промокод истёк",
-      already_used: "Промокод уже использован сегодня",
+      already_used: "Промокод уже использован",
+      sticker_unlocked: "🎉 Новый стикер разблокирован!",
     };
     
     setPromoResult({ type: result, message: messages[result] });
     
-    if (result === "success") {
+    if (result === "success" || result === "sticker_unlocked") {
       setPromoCode("");
     }
     
@@ -94,10 +95,10 @@ export function SettingsDialog({
             {promoResult && (
               <div
                 className={`flex items-center gap-2 text-sm ${
-                  promoResult.type === "success" ? "text-green-500" : "text-destructive"
+                  promoResult.type === "success" || promoResult.type === "sticker_unlocked" ? "text-green-500" : "text-destructive"
                 }`}
               >
-                {promoResult.type === "success" ? (
+                {promoResult.type === "success" || promoResult.type === "sticker_unlocked" ? (
                   <Check className="w-4 h-4" />
                 ) : (
                   <X className="w-4 h-4" />

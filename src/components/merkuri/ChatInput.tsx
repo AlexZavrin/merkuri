@@ -15,6 +15,7 @@ interface ChatInputProps {
   onStopListening: () => void;
   transcript: string;
   onStickerSelect?: (sticker: Sticker) => void;
+  unlockedStickers?: string[];
 }
 
 export function ChatInput({
@@ -27,6 +28,7 @@ export function ChatInput({
   onStopListening,
   transcript,
   onStickerSelect,
+  unlockedStickers,
 }: ChatInputProps) {
   const [input, setInput] = useState("");
   const [isStickerOpen, setIsStickerOpen] = useState(false);
@@ -86,6 +88,7 @@ export function ChatInput({
         isOpen={isStickerOpen}
         onSelect={handleStickerSelect}
         onClose={() => setIsStickerOpen(false)}
+        unlockedStickers={unlockedStickers}
       />
 
       {/* Listening indicator */}
