@@ -14,6 +14,7 @@ import { Sticker } from "./StickerPicker";
 import { SettingsDialog, useVoiceSettings } from "./SettingsDialog";
 import { SubscriptionScreen } from "./SubscriptionScreen";
 import { StarsCounter } from "./StarsCounter";
+import { useRegularMode } from "@/hooks/useRegularMode";
 
 const STICKER_RESPONSES: Record<string, string[]> = {
   fire: [
@@ -75,7 +76,20 @@ function getRandomResponse(stickerId: string): string {
   return responses[Math.floor(Math.random() * responses.length)];
 }
 
+const TASK_SUGGESTIONS = [
+  "🧩 Хотите, задам классную задачку и расскажу как её решить?",
+  "💡 У меня есть интересная головоломка! Хотите попробовать?",
+  "🎯 Готовы к небольшой разминке для мозга?",
+  "🔮 Могу предложить задачку на логику! Интересно?",
+  "⚡ Есть крутая задачка! Хотите разобраться вместе?",
+];
+
+function getRandomTaskSuggestion(): string {
+  return TASK_SUGGESTIONS[Math.floor(Math.random() * TASK_SUGGESTIONS.length)];
+}
+
 type CreatorFlowState = "idle" | "awaiting_login" | "awaiting_password";
+type TaskFlowState = "idle" | "awaiting_response";
 
 export function MerkuriChat() {
   const [isDark, setIsDark] = useState(() => {
@@ -87,12 +101,15 @@ export function MerkuriChat() {
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [creatorFlow, setCreatorFlow] = useState<CreatorFlowState>("idle");
+  const [taskFlow, setTaskFlow] = useState<TaskFlowState>("idle");
+  const [hasShownTaskSuggestion, setHasShownTaskSuggestion] = useState(false);
   const creatorLoginRef = useRef<string>("");
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const { voiceGender, setVoiceGender } = useVoiceSettings();
   const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, applyPromoCode, unlockedStickers } = useSubscription();
+  const { isEnabled: regularModeEnabled, streakCount, setEnabled: setRegularModeEnabled, recordTaskAccepted, shouldSuggestTask } = useRegularMode();
 
   const {
     messages,
@@ -107,6 +124,43 @@ export function MerkuriChat() {
   // Wrapper to track message usage with creator mode support
   const sendMessage = useCallback((content: string) => {
     const trimmed = content.trim();
+    const lowerTrimmed = trimmed.toLowerCase();
+
+    // Handle task flow response
+    if (taskFlow === "awaiting_response") {
+      addMessage({
+        id: crypto.randomUUID(),
+        role: "user",
+        content: trimmed,
+        timestamp: new Date(),
+      });
+
+      if (lowerTrimmed === "да" || lowerTrimmed === "хочу" || lowerTrimmed === "давай" || lowerTrimmed === "конечно" || lowerTrimmed === "ок" || lowerTrimmed === "окей") {
+        // User accepted the task - record streak and send actual task request
+        recordTaskAccepted();
+        setTaskFlow("idle");
+        setHasShownTaskSuggestion(true);
+        
+        // Send request for a task to the AI
+        if (!isCreatorModeActive) {
+          useMessage();
+        }
+        sendChatMessage("Задай мне интересную задачку и объясни как её решить!");
+      } else {
+        // User declined
+        setTaskFlow("idle");
+        setHasShownTaskSuggestion(true);
+        setTimeout(() => {
+          addMessage({
+            id: crypto.randomUUID(),
+            role: "assistant",
+            content: "Хорошо, без проблем! Обращайтесь, когда будете готовы 😊",
+            timestamp: new Date(),
+          });
+        }, 300);
+      }
+      return;
+    }
 
     // Handle creator flow
     if (trimmed === "/creator") {
@@ -195,7 +249,23 @@ export function MerkuriChat() {
       useMessage();
     }
     sendChatMessage(content);
-  }, [canSendMessage, useMessage, sendChatMessage, toast, creatorFlow, addMessage, activateCreatorMode, isCreatorModeActive]);
+  }, [canSendMessage, useMessage, sendChatMessage, toast, creatorFlow, taskFlow, addMessage, activateCreatorMode, isCreatorModeActive, recordTaskAccepted]);
+
+  // Show task suggestion when regular mode is enabled and conditions are met
+  useEffect(() => {
+    if (shouldSuggestTask && !hasShownTaskSuggestion && messages.length === 0 && tier) {
+      const timer = setTimeout(() => {
+        addMessage({
+          id: crypto.randomUUID(),
+          role: "assistant",
+          content: getRandomTaskSuggestion(),
+          timestamp: new Date(),
+        });
+        setTaskFlow("awaiting_response");
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [shouldSuggestTask, hasShownTaskSuggestion, messages.length, tier, addMessage]);
 
   const handleVoiceTranscript = useCallback((text: string) => {
     if (text.trim()) {
@@ -339,6 +409,9 @@ export function MerkuriChat() {
         currentTier={tier}
         onTierChange={selectTier}
         onApplyPromoCode={applyPromoCode}
+        regularModeEnabled={regularModeEnabled}
+        onRegularModeChange={setRegularModeEnabled}
+        streakCount={streakCount}
       />
 
       {/* Messages Area */}
