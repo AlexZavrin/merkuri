@@ -10,7 +10,8 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Settings, Gift, Check, X, Shield } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Settings, Gift, Check, X, Shield, Flame } from "lucide-react";
 import { SubscriptionTier, PromoResult } from "@/hooks/useSubscription";
 import { useParentalControl, AgeRestriction } from "@/hooks/useParentalControl";
 import { ParentalControlDialog } from "./ParentalControlDialog";
@@ -25,6 +26,9 @@ interface SettingsDialogProps {
   currentTier: SubscriptionTier | null;
   onTierChange: (tier: SubscriptionTier) => void;
   onApplyPromoCode: (code: string) => PromoResult;
+  regularModeEnabled: boolean;
+  onRegularModeChange: (enabled: boolean) => void;
+  streakCount: number;
 }
 
 export function SettingsDialog({
@@ -35,6 +39,9 @@ export function SettingsDialog({
   currentTier,
   onTierChange,
   onApplyPromoCode,
+  regularModeEnabled,
+  onRegularModeChange,
+  streakCount,
 }: SettingsDialogProps) {
   const [promoCode, setPromoCode] = useState("");
   const [promoResult, setPromoResult] = useState<{ type: PromoResult; message: string } | null>(null);
@@ -219,6 +226,36 @@ export function SettingsDialog({
                 {isParentalEnabled ? ageRestriction : "Не настроено"}
               </span>
             </Button>
+          </div>
+
+          {/* Regular Mode Section */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label className="text-base font-medium flex items-center gap-2">
+                <Flame className="w-4 h-4 text-orange-500" />
+                Режим регулярности
+              </Label>
+              <Switch
+                checked={regularModeEnabled}
+                onCheckedChange={onRegularModeChange}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Меркури будет предлагать интересные задачки для решения
+            </p>
+            
+            {/* Streak Counter */}
+            {regularModeEnabled && (
+              <div className="flex items-center gap-2 p-3 bg-gradient-to-r from-orange-500/10 to-red-500/10 rounded-xl border border-orange-500/20">
+                <Flame className="w-6 h-6 text-orange-500" />
+                <div>
+                  <div className="font-bold text-lg text-orange-500">{streakCount}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {streakCount === 1 ? "день подряд" : streakCount >= 2 && streakCount <= 4 ? "дня подряд" : "дней подряд"}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </DialogContent>
