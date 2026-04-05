@@ -22,14 +22,21 @@ const PROMO_CODES: Record<string, PromoCode> = {
   },
 };
 
+interface AdminAccount {
+  login: string;
+  password: string;
+}
+
 interface SubscriptionState {
   tier: SubscriptionTier | null;
   starsUsed: number;
   bonusStars: number;
   lastResetDate: string;
   creatorModeDate?: string;
+  adminModeDate?: string;
   usedPromoCodes: Record<string, string>; // code -> last used date
   unlockedStickers: string[]; // permanently unlocked sticker IDs
+  adminAccounts: AdminAccount[];
 }
 
 const TIER_LIMITS = {
@@ -45,7 +52,7 @@ function getTodayString(): string {
 
 function loadState(): SubscriptionState {
   if (typeof window === "undefined") {
-    return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [] };
+    return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [], adminAccounts: [] };
   }
   
   try {
@@ -53,7 +60,6 @@ function loadState(): SubscriptionState {
     if (stored) {
       const state = JSON.parse(stored) as SubscriptionState;
       const today = getTodayString();
-      // Reset stars and bonus if it's a new day
       if (state.lastResetDate !== today) {
         return { 
           ...state, 
@@ -61,8 +67,10 @@ function loadState(): SubscriptionState {
           bonusStars: 0,
           lastResetDate: today, 
           creatorModeDate: undefined,
+          adminModeDate: undefined,
           usedPromoCodes: state.usedPromoCodes || {},
           unlockedStickers: state.unlockedStickers || [],
+          adminAccounts: state.adminAccounts || [],
         };
       }
       return { 
@@ -70,13 +78,14 @@ function loadState(): SubscriptionState {
         usedPromoCodes: state.usedPromoCodes || {}, 
         bonusStars: state.bonusStars || 0,
         unlockedStickers: state.unlockedStickers || [],
+        adminAccounts: state.adminAccounts || [],
       };
     }
   } catch {
     // Ignore parse errors
   }
   
-  return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [] };
+  return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [], adminAccounts: [] };
 }
 
 function saveState(state: SubscriptionState): void {
