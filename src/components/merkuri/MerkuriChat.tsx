@@ -88,7 +88,8 @@ function getRandomTaskSuggestion(): string {
   return TASK_SUGGESTIONS[Math.floor(Math.random() * TASK_SUGGESTIONS.length)];
 }
 
-type CreatorFlowState = "idle" | "awaiting_login" | "awaiting_password";
+type CreatorFlowState = "idle" | "awaiting_login" | "awaiting_password" | "setadmin_login" | "setadmin_password" | "deladmin_login" | "deladmin_password";
+type AdminFlowState = "idle" | "awaiting_login" | "awaiting_password";
 type TaskFlowState = "idle" | "awaiting_response";
 
 export function MerkuriChat() {
@@ -101,14 +102,16 @@ export function MerkuriChat() {
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [creatorFlow, setCreatorFlow] = useState<CreatorFlowState>("idle");
+  const [adminFlow, setAdminFlow] = useState<AdminFlowState>("idle");
   const [taskFlow, setTaskFlow] = useState<TaskFlowState>("idle");
   const [hasShownTaskSuggestion, setHasShownTaskSuggestion] = useState(false);
   const creatorLoginRef = useRef<string>("");
+  const adminLoginRef = useRef<string>("");
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const { voiceGender, setVoiceGender } = useVoiceSettings();
-  const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, applyPromoCode, unlockedStickers } = useSubscription();
+  const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, activateAdminMode, isAdminModeActive, verifyAdmin, addAdmin, removeAdmin, applyPromoCode, unlockedStickers } = useSubscription();
   const { isEnabled: regularModeEnabled, streakCount, setEnabled: setRegularModeEnabled, recordTaskAccepted, shouldSuggestTask } = useRegularMode();
 
   const {
