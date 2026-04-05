@@ -131,6 +131,33 @@ export function useSubscription() {
     setState((prev) => ({ ...prev, creatorModeDate: getTodayString() }));
   }, []);
 
+  const activateAdminMode = useCallback(() => {
+    setState((prev) => ({ ...prev, adminModeDate: getTodayString(), bonusStars: 0, starsUsed: 0 }));
+  }, []);
+
+  const verifyAdmin = useCallback((login: string, password: string): boolean => {
+    return state.adminAccounts.some(a => a.login === login && a.password === password);
+  }, [state.adminAccounts]);
+
+  const addAdmin = useCallback((login: string, password: string): boolean => {
+    if (state.adminAccounts.some(a => a.login === login)) return false;
+    setState((prev) => ({
+      ...prev,
+      adminAccounts: [...prev.adminAccounts, { login, password }],
+    }));
+    return true;
+  }, [state.adminAccounts]);
+
+  const removeAdmin = useCallback((login: string, password: string): boolean => {
+    const idx = state.adminAccounts.findIndex(a => a.login === login && a.password === password);
+    if (idx === -1) return false;
+    setState((prev) => ({
+      ...prev,
+      adminAccounts: prev.adminAccounts.filter((_, i) => i !== idx),
+    }));
+    return true;
+  }, [state.adminAccounts]);
+
   const applyPromoCode = useCallback((code: string): PromoResult => {
     const normalizedCode = code.toLowerCase().trim();
     const promo = PROMO_CODES[normalizedCode];
@@ -193,15 +220,17 @@ export function useSubscription() {
   }, [state.usedPromoCodes, state.unlockedStickers]);
 
   const isCreatorModeActive = state.creatorModeDate === getTodayString();
+  const isAdminModeActive = state.adminModeDate === getTodayString();
+  const ADMIN_STARS = 500;
   const maxStars = state.tier ? TIER_LIMITS[state.tier] : 0;
-  const totalStars = maxStars + state.bonusStars;
+  const totalStars = isAdminModeActive ? ADMIN_STARS : maxStars + state.bonusStars;
   const starsRemaining = isCreatorModeActive ? Infinity : Math.max(0, totalStars - state.starsUsed);
   const canSendMessage = state.tier !== null && (isCreatorModeActive || starsRemaining > 0);
 
   return {
     tier: state.tier,
     starsUsed: state.starsUsed,
-    maxStars,
+    maxStars: isAdminModeActive ? ADMIN_STARS : maxStars,
     totalStars,
     bonusStars: state.bonusStars,
     starsRemaining,
@@ -210,6 +239,11 @@ export function useSubscription() {
     useMessage,
     activateCreatorMode,
     isCreatorModeActive,
+    activateAdminMode,
+    isAdminModeActive,
+    verifyAdmin,
+    addAdmin,
+    removeAdmin,
     applyPromoCode,
     unlockedStickers: state.unlockedStickers,
   };
