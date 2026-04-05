@@ -22,14 +22,21 @@ const PROMO_CODES: Record<string, PromoCode> = {
   },
 };
 
+interface AdminAccount {
+  login: string;
+  password: string;
+}
+
 interface SubscriptionState {
   tier: SubscriptionTier | null;
   starsUsed: number;
   bonusStars: number;
   lastResetDate: string;
   creatorModeDate?: string;
+  adminModeDate?: string;
   usedPromoCodes: Record<string, string>; // code -> last used date
   unlockedStickers: string[]; // permanently unlocked sticker IDs
+  adminAccounts: AdminAccount[];
 }
 
 const TIER_LIMITS = {
@@ -45,7 +52,7 @@ function getTodayString(): string {
 
 function loadState(): SubscriptionState {
   if (typeof window === "undefined") {
-    return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [] };
+    return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [], adminAccounts: [] };
   }
   
   try {
@@ -53,7 +60,6 @@ function loadState(): SubscriptionState {
     if (stored) {
       const state = JSON.parse(stored) as SubscriptionState;
       const today = getTodayString();
-      // Reset stars and bonus if it's a new day
       if (state.lastResetDate !== today) {
         return { 
           ...state, 
@@ -61,8 +67,10 @@ function loadState(): SubscriptionState {
           bonusStars: 0,
           lastResetDate: today, 
           creatorModeDate: undefined,
+          adminModeDate: undefined,
           usedPromoCodes: state.usedPromoCodes || {},
           unlockedStickers: state.unlockedStickers || [],
+          adminAccounts: state.adminAccounts || [],
         };
       }
       return { 
@@ -70,13 +78,14 @@ function loadState(): SubscriptionState {
         usedPromoCodes: state.usedPromoCodes || {}, 
         bonusStars: state.bonusStars || 0,
         unlockedStickers: state.unlockedStickers || [],
+        adminAccounts: state.adminAccounts || [],
       };
     }
   } catch {
     // Ignore parse errors
   }
   
-  return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [] };
+  return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [], adminAccounts: [] };
 }
 
 function saveState(state: SubscriptionState): void {
@@ -121,6 +130,33 @@ export function useSubscription() {
   const activateCreatorMode = useCallback(() => {
     setState((prev) => ({ ...prev, creatorModeDate: getTodayString() }));
   }, []);
+
+  const activateAdminMode = useCallback(() => {
+    setState((prev) => ({ ...prev, adminModeDate: getTodayString(), bonusStars: 0, starsUsed: 0 }));
+  }, []);
+
+  const verifyAdmin = useCallback((login: string, password: string): boolean => {
+    return state.adminAccounts.some(a => a.login === login && a.password === password);
+  }, [state.adminAccounts]);
+
+  const addAdmin = useCallback((login: string, password: string): boolean => {
+    if (state.adminAccounts.some(a => a.login === login)) return false;
+    setState((prev) => ({
+      ...prev,
+      adminAccounts: [...prev.adminAccounts, { login, password }],
+    }));
+    return true;
+  }, [state.adminAccounts]);
+
+  const removeAdmin = useCallback((login: string, password: string): boolean => {
+    const idx = state.adminAccounts.findIndex(a => a.login === login && a.password === password);
+    if (idx === -1) return false;
+    setState((prev) => ({
+      ...prev,
+      adminAccounts: prev.adminAccounts.filter((_, i) => i !== idx),
+    }));
+    return true;
+  }, [state.adminAccounts]);
 
   const applyPromoCode = useCallback((code: string): PromoResult => {
     const normalizedCode = code.toLowerCase().trim();
@@ -184,15 +220,17 @@ export function useSubscription() {
   }, [state.usedPromoCodes, state.unlockedStickers]);
 
   const isCreatorModeActive = state.creatorModeDate === getTodayString();
+  const isAdminModeActive = state.adminModeDate === getTodayString();
+  const ADMIN_STARS = 500;
   const maxStars = state.tier ? TIER_LIMITS[state.tier] : 0;
-  const totalStars = maxStars + state.bonusStars;
+  const totalStars = isAdminModeActive ? ADMIN_STARS : maxStars + state.bonusStars;
   const starsRemaining = isCreatorModeActive ? Infinity : Math.max(0, totalStars - state.starsUsed);
   const canSendMessage = state.tier !== null && (isCreatorModeActive || starsRemaining > 0);
 
   return {
     tier: state.tier,
     starsUsed: state.starsUsed,
-    maxStars,
+    maxStars: isAdminModeActive ? ADMIN_STARS : maxStars,
     totalStars,
     bonusStars: state.bonusStars,
     starsRemaining,
@@ -201,6 +239,11 @@ export function useSubscription() {
     useMessage,
     activateCreatorMode,
     isCreatorModeActive,
+    activateAdminMode,
+    isAdminModeActive,
+    verifyAdmin,
+    addAdmin,
+    removeAdmin,
     applyPromoCode,
     unlockedStickers: state.unlockedStickers,
   };

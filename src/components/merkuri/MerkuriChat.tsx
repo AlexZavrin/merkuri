@@ -88,7 +88,8 @@ function getRandomTaskSuggestion(): string {
   return TASK_SUGGESTIONS[Math.floor(Math.random() * TASK_SUGGESTIONS.length)];
 }
 
-type CreatorFlowState = "idle" | "awaiting_login" | "awaiting_password";
+type CreatorFlowState = "idle" | "awaiting_login" | "awaiting_password" | "setadmin_login" | "setadmin_password" | "deladmin_login" | "deladmin_password";
+type AdminFlowState = "idle" | "awaiting_login" | "awaiting_password";
 type TaskFlowState = "idle" | "awaiting_response";
 
 export function MerkuriChat() {
@@ -101,14 +102,16 @@ export function MerkuriChat() {
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [creatorFlow, setCreatorFlow] = useState<CreatorFlowState>("idle");
+  const [adminFlow, setAdminFlow] = useState<AdminFlowState>("idle");
   const [taskFlow, setTaskFlow] = useState<TaskFlowState>("idle");
   const [hasShownTaskSuggestion, setHasShownTaskSuggestion] = useState(false);
   const creatorLoginRef = useRef<string>("");
+  const adminLoginRef = useRef<string>("");
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const { voiceGender, setVoiceGender } = useVoiceSettings();
-  const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, applyPromoCode, unlockedStickers } = useSubscription();
+  const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, activateAdminMode, isAdminModeActive, verifyAdmin, addAdmin, removeAdmin, applyPromoCode, unlockedStickers } = useSubscription();
   const { isEnabled: regularModeEnabled, streakCount, setEnabled: setRegularModeEnabled, recordTaskAccepted, shouldSuggestTask } = useRegularMode();
 
   const {
@@ -162,73 +165,144 @@ export function MerkuriChat() {
       return;
     }
 
+    // Handle admin flow
+    if (trimmed === "/admin") {
+      addMessage({ id: crypto.randomUUID(), role: "user", content: trimmed, timestamp: new Date() });
+      setTimeout(() => {
+        addMessage({ id: crypto.randomUUID(), role: "assistant", content: "🔐 Введите логин администратора:", timestamp: new Date() });
+        setAdminFlow("awaiting_login");
+      }, 300);
+      return;
+    }
+
+    if (adminFlow === "awaiting_login") {
+      adminLoginRef.current = trimmed;
+      addMessage({ id: crypto.randomUUID(), role: "user", content: trimmed, timestamp: new Date() });
+      setTimeout(() => {
+        addMessage({ id: crypto.randomUUID(), role: "assistant", content: "🔑 Введите пароль:", timestamp: new Date() });
+        setAdminFlow("awaiting_password");
+      }, 300);
+      return;
+    }
+
+    if (adminFlow === "awaiting_password") {
+      addMessage({ id: crypto.randomUUID(), role: "user", content: "••••••", timestamp: new Date() });
+      const login = adminLoginRef.current;
+      const password = trimmed;
+      setTimeout(() => {
+        if (verifyAdmin(login, password)) {
+          activateAdminMode();
+          addMessage({ id: crypto.randomUUID(), role: "assistant", content: "🛡️ Режим администратора активирован! 500 звёзд до конца дня.", timestamp: new Date() });
+        } else {
+          addMessage({ id: crypto.randomUUID(), role: "assistant", content: "❌ Неверный логин или пароль.", timestamp: new Date() });
+        }
+        setAdminFlow("idle");
+        adminLoginRef.current = "";
+      }, 300);
+      return;
+    }
+
     // Handle creator flow
     if (trimmed === "/creator") {
-      addMessage({
-        id: crypto.randomUUID(),
-        role: "user",
-        content: trimmed,
-        timestamp: new Date(),
-      });
+      addMessage({ id: crypto.randomUUID(), role: "user", content: trimmed, timestamp: new Date() });
       setTimeout(() => {
-        addMessage({
-          id: crypto.randomUUID(),
-          role: "assistant",
-          content: "🔐 Введите логин:",
-          timestamp: new Date(),
-        });
+        addMessage({ id: crypto.randomUUID(), role: "assistant", content: "🔐 Введите логин:", timestamp: new Date() });
         setCreatorFlow("awaiting_login");
+      }, 300);
+      return;
+    }
+
+    // Handle /setadmin and /deladmin in creator mode
+    if (trimmed === "/setadmin" && isCreatorModeActive) {
+      addMessage({ id: crypto.randomUUID(), role: "user", content: trimmed, timestamp: new Date() });
+      setTimeout(() => {
+        addMessage({ id: crypto.randomUUID(), role: "assistant", content: "👤 Придумайте логин для нового администратора:", timestamp: new Date() });
+        setCreatorFlow("setadmin_login");
+      }, 300);
+      return;
+    }
+
+    if (trimmed === "/deladmin" && isCreatorModeActive) {
+      addMessage({ id: crypto.randomUUID(), role: "user", content: trimmed, timestamp: new Date() });
+      setTimeout(() => {
+        addMessage({ id: crypto.randomUUID(), role: "assistant", content: "👤 Введите логин администратора для удаления:", timestamp: new Date() });
+        setCreatorFlow("deladmin_login");
+      }, 300);
+      return;
+    }
+
+    if (creatorFlow === "setadmin_login") {
+      creatorLoginRef.current = trimmed;
+      addMessage({ id: crypto.randomUUID(), role: "user", content: trimmed, timestamp: new Date() });
+      setTimeout(() => {
+        addMessage({ id: crypto.randomUUID(), role: "assistant", content: "🔑 Придумайте пароль:", timestamp: new Date() });
+        setCreatorFlow("setadmin_password");
+      }, 300);
+      return;
+    }
+
+    if (creatorFlow === "setadmin_password") {
+      addMessage({ id: crypto.randomUUID(), role: "user", content: "••••••", timestamp: new Date() });
+      const login = creatorLoginRef.current;
+      const password = trimmed;
+      setTimeout(() => {
+        if (addAdmin(login, password)) {
+          addMessage({ id: crypto.randomUUID(), role: "assistant", content: `✅ Администратор "${login}" успешно создан!`, timestamp: new Date() });
+        } else {
+          addMessage({ id: crypto.randomUUID(), role: "assistant", content: `❌ Администратор с логином "${login}" уже существует.`, timestamp: new Date() });
+        }
+        setCreatorFlow("idle");
+        creatorLoginRef.current = "";
+      }, 300);
+      return;
+    }
+
+    if (creatorFlow === "deladmin_login") {
+      creatorLoginRef.current = trimmed;
+      addMessage({ id: crypto.randomUUID(), role: "user", content: trimmed, timestamp: new Date() });
+      setTimeout(() => {
+        addMessage({ id: crypto.randomUUID(), role: "assistant", content: "🔑 Введите пароль администратора:", timestamp: new Date() });
+        setCreatorFlow("deladmin_password");
+      }, 300);
+      return;
+    }
+
+    if (creatorFlow === "deladmin_password") {
+      addMessage({ id: crypto.randomUUID(), role: "user", content: "••••••", timestamp: new Date() });
+      const login = creatorLoginRef.current;
+      const password = trimmed;
+      setTimeout(() => {
+        if (removeAdmin(login, password)) {
+          addMessage({ id: crypto.randomUUID(), role: "assistant", content: `✅ Администратор "${login}" удалён.`, timestamp: new Date() });
+        } else {
+          addMessage({ id: crypto.randomUUID(), role: "assistant", content: "❌ Администратор с такими данными не найден.", timestamp: new Date() });
+        }
+        setCreatorFlow("idle");
+        creatorLoginRef.current = "";
       }, 300);
       return;
     }
 
     if (creatorFlow === "awaiting_login") {
       creatorLoginRef.current = trimmed;
-      addMessage({
-        id: crypto.randomUUID(),
-        role: "user",
-        content: trimmed,
-        timestamp: new Date(),
-      });
+      addMessage({ id: crypto.randomUUID(), role: "user", content: trimmed, timestamp: new Date() });
       setTimeout(() => {
-        addMessage({
-          id: crypto.randomUUID(),
-          role: "assistant",
-          content: "🔑 Введите пароль:",
-          timestamp: new Date(),
-        });
+        addMessage({ id: crypto.randomUUID(), role: "assistant", content: "🔑 Введите пароль:", timestamp: new Date() });
         setCreatorFlow("awaiting_password");
       }, 300);
       return;
     }
 
     if (creatorFlow === "awaiting_password") {
-      addMessage({
-        id: crypto.randomUUID(),
-        role: "user",
-        content: "••••••",
-        timestamp: new Date(),
-      });
-      
+      addMessage({ id: crypto.randomUUID(), role: "user", content: "••••••", timestamp: new Date() });
       const login = creatorLoginRef.current;
       const password = trimmed;
-      
       setTimeout(() => {
         if (login === "Artem_aZ" && password === "160581") {
           activateCreatorMode();
-          addMessage({
-            id: crypto.randomUUID(),
-            role: "assistant",
-            content: "✨ Добро пожаловать, создатель! Режим безлимитных звёзд активирован до конца дня.",
-            timestamp: new Date(),
-          });
+          addMessage({ id: crypto.randomUUID(), role: "assistant", content: "✨ Добро пожаловать, создатель! Режим безлимитных звёзд активирован до конца дня.", timestamp: new Date() });
         } else {
-          addMessage({
-            id: crypto.randomUUID(),
-            role: "assistant",
-            content: "❌ Неверный логин или пароль.",
-            timestamp: new Date(),
-          });
+          addMessage({ id: crypto.randomUUID(), role: "assistant", content: "❌ Неверный логин или пароль.", timestamp: new Date() });
         }
         setCreatorFlow("idle");
         creatorLoginRef.current = "";
@@ -245,11 +319,11 @@ export function MerkuriChat() {
       });
       return;
     }
-    if (!isCreatorModeActive) {
+    if (!isCreatorModeActive && !isAdminModeActive) {
       useMessage();
     }
     sendChatMessage(content);
-  }, [canSendMessage, useMessage, sendChatMessage, toast, creatorFlow, taskFlow, addMessage, activateCreatorMode, isCreatorModeActive, recordTaskAccepted]);
+  }, [canSendMessage, useMessage, sendChatMessage, toast, creatorFlow, adminFlow, taskFlow, addMessage, activateCreatorMode, isCreatorModeActive, isAdminModeActive, activateAdminMode, verifyAdmin, addAdmin, removeAdmin, recordTaskAccepted]);
 
   // Show task suggestion when regular mode is enabled and conditions are met
   useEffect(() => {
