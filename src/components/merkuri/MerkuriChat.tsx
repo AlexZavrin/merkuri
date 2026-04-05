@@ -323,7 +323,7 @@ export function MerkuriChat() {
       useMessage();
     }
     sendChatMessage(content);
-  }, [canSendMessage, useMessage, sendChatMessage, toast, creatorFlow, taskFlow, addMessage, activateCreatorMode, isCreatorModeActive, recordTaskAccepted]);
+  }, [canSendMessage, useMessage, sendChatMessage, toast, creatorFlow, adminFlow, taskFlow, addMessage, activateCreatorMode, isCreatorModeActive, isAdminModeActive, activateAdminMode, verifyAdmin, addAdmin, removeAdmin, recordTaskAccepted]);
 
   // Show task suggestion when regular mode is enabled and conditions are met
   useEffect(() => {
