@@ -23,11 +23,6 @@ const PROMO_CODES: Record<string, PromoCode> = {
   },
 };
 
-interface AdminAccount {
-  login: string;
-  password: string;
-}
-
 interface SubscriptionState {
   tier: SubscriptionTier | null;
   starsUsed: number;
@@ -37,7 +32,6 @@ interface SubscriptionState {
   adminModeDate?: string;
   usedPromoCodes: Record<string, string>; // code -> last used date
   unlockedStickers: string[]; // permanently unlocked sticker IDs
-  adminAccounts: AdminAccount[];
 }
 
 const TIER_LIMITS = {
@@ -71,7 +65,6 @@ function loadState(): SubscriptionState {
           adminModeDate: undefined,
           usedPromoCodes: state.usedPromoCodes || {},
           unlockedStickers: state.unlockedStickers || [],
-          adminAccounts: state.adminAccounts || [],
         };
       }
       return { 
@@ -79,7 +72,6 @@ function loadState(): SubscriptionState {
         usedPromoCodes: state.usedPromoCodes || {}, 
         bonusStars: state.bonusStars || 0,
         unlockedStickers: state.unlockedStickers || [],
-        adminAccounts: state.adminAccounts || [],
       };
     }
   } catch {
