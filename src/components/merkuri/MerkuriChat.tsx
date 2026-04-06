@@ -232,6 +232,19 @@ export function MerkuriChat() {
       return;
     }
 
+    if (trimmed === "/adminlist" && isCreatorModeActive) {
+      addMessage({ id: crypto.randomUUID(), role: "user", content: trimmed, timestamp: new Date() });
+      setTimeout(() => {
+        if (adminAccounts.length === 0) {
+          addMessage({ id: crypto.randomUUID(), role: "assistant", content: "📋 Список администраторов пуст.", timestamp: new Date() });
+        } else {
+          setShowAdminList(true);
+          addMessage({ id: crypto.randomUUID(), role: "assistant", content: "📋 Список администраторов открыт.", timestamp: new Date() });
+        }
+      }, 300);
+      return;
+    }
+
     if (creatorFlow === "setadmin_login") {
       creatorLoginRef.current = trimmed;
       addMessage({ id: crypto.randomUUID(), role: "user", content: trimmed, timestamp: new Date() });
