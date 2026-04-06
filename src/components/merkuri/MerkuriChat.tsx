@@ -111,7 +111,8 @@ export function MerkuriChat() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const { voiceGender, setVoiceGender } = useVoiceSettings();
-  const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, activateAdminMode, isAdminModeActive, verifyAdmin, addAdmin, removeAdmin, applyPromoCode, unlockedStickers } = useSubscription();
+  const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, activateAdminMode, isAdminModeActive, verifyAdmin, addAdmin, removeAdmin, applyPromoCode, unlockedStickers, adminAccounts } = useSubscription();
+  const [showAdminList, setShowAdminList] = useState(false);
   const { isEnabled: regularModeEnabled, streakCount, setEnabled: setRegularModeEnabled, recordTaskAccepted, shouldSuggestTask } = useRegularMode();
 
   const {
