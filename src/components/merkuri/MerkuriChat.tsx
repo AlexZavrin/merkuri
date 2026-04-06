@@ -1,6 +1,6 @@
 import { useRef, useEffect, useCallback, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { RotateCcw, Moon, Sun, Settings } from "lucide-react";
+import { RotateCcw, Moon, Sun, Settings, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMerkuriChat } from "@/hooks/useMerkuriChat";
 import { useVoiceChat } from "@/hooks/useVoiceChat";
@@ -111,7 +111,8 @@ export function MerkuriChat() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const { voiceGender, setVoiceGender } = useVoiceSettings();
-  const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, activateAdminMode, isAdminModeActive, verifyAdmin, addAdmin, removeAdmin, applyPromoCode, unlockedStickers } = useSubscription();
+  const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, activateAdminMode, isAdminModeActive, verifyAdmin, addAdmin, removeAdmin, applyPromoCode, unlockedStickers, adminAccounts } = useSubscription();
+  const [showAdminList, setShowAdminList] = useState(false);
   const { isEnabled: regularModeEnabled, streakCount, setEnabled: setRegularModeEnabled, recordTaskAccepted, shouldSuggestTask } = useRegularMode();
 
   const {
@@ -227,6 +228,19 @@ export function MerkuriChat() {
       setTimeout(() => {
         addMessage({ id: crypto.randomUUID(), role: "assistant", content: "👤 Введите логин администратора для удаления:", timestamp: new Date() });
         setCreatorFlow("deladmin_login");
+      }, 300);
+      return;
+    }
+
+    if (trimmed === "/adminlist" && isCreatorModeActive) {
+      addMessage({ id: crypto.randomUUID(), role: "user", content: trimmed, timestamp: new Date() });
+      setTimeout(() => {
+        if (adminAccounts.length === 0) {
+          addMessage({ id: crypto.randomUUID(), role: "assistant", content: "📋 Список администраторов пуст.", timestamp: new Date() });
+        } else {
+          setShowAdminList(true);
+          addMessage({ id: crypto.randomUUID(), role: "assistant", content: "📋 Список администраторов открыт.", timestamp: new Date() });
+        }
       }, 300);
       return;
     }
@@ -553,6 +567,53 @@ export function MerkuriChat() {
           </p>
         </div>
       </footer>
+
+      {/* Admin List Modal */}
+      <AnimatePresence>
+        {showAdminList && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+            onClick={() => setShowAdminList(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="bg-card border border-border rounded-2xl shadow-xl w-[90vw] max-w-lg max-h-[70vh] flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between p-4 border-b border-border">
+                <h2 className="text-lg font-bold text-foreground">📋 Администраторы</h2>
+                <button
+                  onClick={() => setShowAdminList(false)}
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <XCircle className="w-6 h-6" />
+                </button>
+              </div>
+              <div className="overflow-y-auto flex-1 p-4 space-y-3">
+                {[...adminAccounts].reverse().map((admin, index) => (
+                  <div
+                    key={index}
+                    className="flex items-center justify-between p-3 rounded-xl bg-muted/50 border border-border"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-sm">
+                        {admin.login.charAt(0).toUpperCase()}
+                      </div>
+                      <span className="font-medium text-foreground">{admin.login}</span>
+                    </div>
+                    <span className="text-sm text-muted-foreground font-mono">{admin.password}</span>
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

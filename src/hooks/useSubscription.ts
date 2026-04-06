@@ -246,5 +246,6 @@ export function useSubscription() {
     removeAdmin,
     applyPromoCode,
     unlockedStickers: state.unlockedStickers,
+    adminAccounts: state.adminAccounts,
   };
 }
