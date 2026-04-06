@@ -13,6 +13,7 @@ interface PromoCode {
 
 const PROMO_CODES: Record<string, PromoCode> = {
   star: { bonusStars: 5, oncePerDay: true },
+  alex: { bonusStars: 50, oncePerDay: true },
   "new year": { 
     bonusStars: 0, 
     oncePerDay: false, 
