@@ -23,11 +23,6 @@ const PROMO_CODES: Record<string, PromoCode> = {
   },
 };
 
-interface AdminAccount {
-  login: string;
-  password: string;
-}
-
 interface SubscriptionState {
   tier: SubscriptionTier | null;
   starsUsed: number;
@@ -37,7 +32,6 @@ interface SubscriptionState {
   adminModeDate?: string;
   usedPromoCodes: Record<string, string>; // code -> last used date
   unlockedStickers: string[]; // permanently unlocked sticker IDs
-  adminAccounts: AdminAccount[];
 }
 
 const TIER_LIMITS = {
@@ -53,7 +47,7 @@ function getTodayString(): string {
 
 function loadState(): SubscriptionState {
   if (typeof window === "undefined") {
-    return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [], adminAccounts: [] };
+    return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [] };
   }
   
   try {
@@ -71,7 +65,6 @@ function loadState(): SubscriptionState {
           adminModeDate: undefined,
           usedPromoCodes: state.usedPromoCodes || {},
           unlockedStickers: state.unlockedStickers || [],
-          adminAccounts: state.adminAccounts || [],
         };
       }
       return { 
@@ -79,14 +72,13 @@ function loadState(): SubscriptionState {
         usedPromoCodes: state.usedPromoCodes || {}, 
         bonusStars: state.bonusStars || 0,
         unlockedStickers: state.unlockedStickers || [],
-        adminAccounts: state.adminAccounts || [],
       };
     }
   } catch {
     // Ignore parse errors
   }
   
-  return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [], adminAccounts: [] };
+  return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [] };
 }
 
 function saveState(state: SubscriptionState): void {
@@ -136,28 +128,6 @@ export function useSubscription() {
     setState((prev) => ({ ...prev, adminModeDate: getTodayString(), bonusStars: 0, starsUsed: 0 }));
   }, []);
 
-  const verifyAdmin = useCallback((login: string, password: string): boolean => {
-    return state.adminAccounts.some(a => a.login === login && a.password === password);
-  }, [state.adminAccounts]);
-
-  const addAdmin = useCallback((login: string, password: string): boolean => {
-    if (state.adminAccounts.some(a => a.login === login)) return false;
-    setState((prev) => ({
-      ...prev,
-      adminAccounts: [...prev.adminAccounts, { login, password }],
-    }));
-    return true;
-  }, [state.adminAccounts]);
-
-  const removeAdmin = useCallback((login: string, password: string): boolean => {
-    const idx = state.adminAccounts.findIndex(a => a.login === login && a.password === password);
-    if (idx === -1) return false;
-    setState((prev) => ({
-      ...prev,
-      adminAccounts: prev.adminAccounts.filter((_, i) => i !== idx),
-    }));
-    return true;
-  }, [state.adminAccounts]);
 
   const applyPromoCode = useCallback((code: string): PromoResult => {
     const normalizedCode = code.toLowerCase().trim();
@@ -242,11 +212,7 @@ export function useSubscription() {
     isCreatorModeActive,
     activateAdminMode,
     isAdminModeActive,
-    verifyAdmin,
-    addAdmin,
-    removeAdmin,
     applyPromoCode,
     unlockedStickers: state.unlockedStickers,
-    adminAccounts: state.adminAccounts,
   };
 }

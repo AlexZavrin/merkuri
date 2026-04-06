@@ -14,7 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      admin_accounts: {
+        Row: {
+          created_at: string
+          id: string
+          login: string
+          password: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          login: string
+          password: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          login?: string
+          password?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

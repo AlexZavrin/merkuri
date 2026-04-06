@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useMerkuriChat } from "@/hooks/useMerkuriChat";
 import { useVoiceChat } from "@/hooks/useVoiceChat";
 import { useSubscription } from "@/hooks/useSubscription";
+import { useAdminAccounts } from "@/hooks/useAdminAccounts";
 import { useToast } from "@/hooks/use-toast";
 import { ChatMessage } from "./ChatMessage";
 import { ChatInput } from "./ChatInput";
@@ -111,7 +112,8 @@ export function MerkuriChat() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const { voiceGender, setVoiceGender } = useVoiceSettings();
-  const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, activateAdminMode, isAdminModeActive, verifyAdmin, addAdmin, removeAdmin, applyPromoCode, unlockedStickers, adminAccounts } = useSubscription();
+  const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, activateAdminMode, isAdminModeActive, applyPromoCode, unlockedStickers } = useSubscription();
+  const { adminAccounts, verifyAdmin, addAdmin, removeAdmin } = useAdminAccounts();
   const [showAdminList, setShowAdminList] = useState(false);
   const { isEnabled: regularModeEnabled, streakCount, setEnabled: setRegularModeEnabled, recordTaskAccepted, shouldSuggestTask } = useRegularMode();
 
@@ -259,15 +261,12 @@ export function MerkuriChat() {
       addMessage({ id: crypto.randomUUID(), role: "user", content: "••••••", timestamp: new Date() });
       const login = creatorLoginRef.current;
       const password = trimmed;
-      setTimeout(() => {
-        if (addAdmin(login, password)) {
-          addMessage({ id: crypto.randomUUID(), role: "assistant", content: `✅ Администратор "${login}" успешно создан!`, timestamp: new Date() });
-        } else {
-          addMessage({ id: crypto.randomUUID(), role: "assistant", content: `❌ Администратор с логином "${login}" уже существует.`, timestamp: new Date() });
-        }
+      (async () => {
+        const success = await addAdmin(login, password);
+        addMessage({ id: crypto.randomUUID(), role: "assistant", content: success ? `✅ Администратор "${login}" успешно создан!` : `❌ Администратор с логином "${login}" уже существует.`, timestamp: new Date() });
         setCreatorFlow("idle");
         creatorLoginRef.current = "";
-      }, 300);
+      })();
       return;
     }
 
@@ -285,15 +284,12 @@ export function MerkuriChat() {
       addMessage({ id: crypto.randomUUID(), role: "user", content: "••••••", timestamp: new Date() });
       const login = creatorLoginRef.current;
       const password = trimmed;
-      setTimeout(() => {
-        if (removeAdmin(login, password)) {
-          addMessage({ id: crypto.randomUUID(), role: "assistant", content: `✅ Администратор "${login}" удалён.`, timestamp: new Date() });
-        } else {
-          addMessage({ id: crypto.randomUUID(), role: "assistant", content: "❌ Администратор с такими данными не найден.", timestamp: new Date() });
-        }
+      (async () => {
+        const success = await removeAdmin(login, password);
+        addMessage({ id: crypto.randomUUID(), role: "assistant", content: success ? `✅ Администратор "${login}" удалён.` : "❌ Администратор с такими данными не найден.", timestamp: new Date() });
         setCreatorFlow("idle");
         creatorLoginRef.current = "";
-      }, 300);
+      })();
       return;
     }
 
