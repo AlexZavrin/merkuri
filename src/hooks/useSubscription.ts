@@ -78,7 +78,7 @@ function loadState(): SubscriptionState {
     // Ignore parse errors
   }
   
-  return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [], adminAccounts: [] };
+  return { tier: null, starsUsed: 0, bonusStars: 0, lastResetDate: getTodayString(), usedPromoCodes: {}, unlockedStickers: [] };
 }
 
 function saveState(state: SubscriptionState): void {

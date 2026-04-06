@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useMerkuriChat } from "@/hooks/useMerkuriChat";
 import { useVoiceChat } from "@/hooks/useVoiceChat";
 import { useSubscription } from "@/hooks/useSubscription";
+import { useAdminAccounts } from "@/hooks/useAdminAccounts";
 import { useToast } from "@/hooks/use-toast";
 import { ChatMessage } from "./ChatMessage";
 import { ChatInput } from "./ChatInput";
@@ -111,7 +112,8 @@ export function MerkuriChat() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
   const { voiceGender, setVoiceGender } = useVoiceSettings();
-  const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, activateAdminMode, isAdminModeActive, verifyAdmin, addAdmin, removeAdmin, applyPromoCode, unlockedStickers, adminAccounts } = useSubscription();
+  const { tier, starsUsed, maxStars, totalStars, canSendMessage, selectTier, useMessage, activateCreatorMode, isCreatorModeActive, activateAdminMode, isAdminModeActive, applyPromoCode, unlockedStickers } = useSubscription();
+  const { adminAccounts, verifyAdmin, addAdmin, removeAdmin } = useAdminAccounts();
   const [showAdminList, setShowAdminList] = useState(false);
   const { isEnabled: regularModeEnabled, streakCount, setEnabled: setRegularModeEnabled, recordTaskAccepted, shouldSuggestTask } = useRegularMode();
 
